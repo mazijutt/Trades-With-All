@@ -32,7 +32,7 @@ app.use(express.json());
 app.get('/', (req, res) => {
   res.json({
     status: 'ok',
-    message: 'Gemini Exchange API is running',
+    message: 'Gemini Trades API is running',
   });
 });
 

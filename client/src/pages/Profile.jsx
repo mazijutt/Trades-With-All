@@ -177,7 +177,7 @@ export default function Profile() {
             <ShieldCheck className="w-5 h-5 text-emerald-600" />
           </div>
           <div>
-            <p className="text-emerald-700 font-semibold text-sm">Gemini Verified Successfully!</p>
+            <p className="text-emerald-700 font-semibold text-sm">Gemini Trades Verified Successfully!</p>
             <p className="text-emerald-500 text-xs mt-0.5">Your identity has been verified by our team.</p>
           </div>
         </div>

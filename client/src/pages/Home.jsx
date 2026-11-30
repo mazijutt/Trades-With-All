@@ -120,10 +120,10 @@ export default function Home() {
       <header className="fixed top-0 inset-x-0 z-50 bg-white/80 backdrop-blur-md border-b border-sky-100">
         <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center">
-              <Diamond className="w-5 h-5 text-white" />
+            <div className="w-9 h-9 rounded-xl bg-white border border-sky-100 flex items-center justify-center p-1">
+              <img src="/logo.png" alt="Gemini Trades logo" className="w-full h-full object-contain" />
             </div>
-            <span className="font-heading text-lg font-bold text-sky-600">Gemini Exchange</span>
+            <span className="font-heading text-lg font-bold text-sky-600">Gemini Trades</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-8">
@@ -360,10 +360,10 @@ export default function Home() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div className="col-span-2 md:col-span-1">
               <div className="flex items-center gap-2 mb-3">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center">
-                  <Diamond className="w-4 h-4 text-white" />
+                <div className="w-8 h-8 rounded-lg bg-white border border-sky-100 flex items-center justify-center p-0.5">
+                  <img src="/logo.png" alt="Gemini Trades logo" className="w-full h-full object-contain" />
                 </div>
-                <span className="font-heading text-base font-bold text-sky-600">Gemini Exchange</span>
+                <span className="font-heading text-base font-bold text-sky-600">Gemini Trades</span>
               </div>
               <p className="text-gray-500 text-sm leading-relaxed">
                 A secure crypto trading platform with India bank deposits and withdrawals via NEFT/UPI.
@@ -395,7 +395,7 @@ export default function Home() {
             </div>
           </div>
           <div className="border-t border-sky-100 mt-10 pt-6 flex flex-col md:flex-row items-center justify-between gap-3">
-            <p className="text-gray-400 text-xs">© {new Date().getFullYear()} Gemini Exchange. All rights reserved.</p>
+            <p className="text-gray-400 text-xs">© {new Date().getFullYear()} Gemini Trades. All rights reserved.</p>
             <p className="text-gray-400 text-xs flex items-center gap-1.5"><Landmark className="w-3.5 h-3.5" /> Deposits &amp; withdrawals in INR via NEFT / UPI</p>
           </div>
         </div>

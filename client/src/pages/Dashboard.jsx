@@ -399,7 +399,7 @@ async function fetchPrices() {
             className="font-heading font-bold text-sky-500 whitespace-nowrap"
             style={{ opacity: 0.03 }}
           >
-            Gemini Exchange
+            Gemini Trades
           </span>
         </div>
 

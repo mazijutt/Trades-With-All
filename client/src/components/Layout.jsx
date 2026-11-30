@@ -11,7 +11,6 @@ import {
   Menu,
   X,
   ChevronLeft,
-  Diamond,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../lib/api';
@@ -98,11 +97,11 @@ export default function Layout() {
       `}>
         {(expanded || isMobile) && (
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center flex-shrink-0">
-              <Diamond size={16} className="text-white" />
+            <div className="w-8 h-8 rounded-lg bg-white border border-sky-100 flex items-center justify-center flex-shrink-0 p-0.5">
+              <img src="/logo.png" alt="Gemini Trades logo" className="w-full h-full object-contain" />
             </div>
             <span className="text-sm font-bold text-sky-600 truncate whitespace-nowrap">
-              Gemini
+              Gemini Trades
             </span>
           </div>
         )}
@@ -112,8 +111,8 @@ export default function Layout() {
           </button>
         )}
         {!isMobile && !expanded && (
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center">
-            <Diamond size={16} className="text-white" />
+          <div className="w-8 h-8 rounded-lg bg-white border border-sky-100 flex items-center justify-center p-0.5">
+            <img src="/logo.png" alt="Gemini Trades logo" className="w-full h-full object-contain" />
           </div>
         )}
       </div>
@@ -233,7 +232,7 @@ export default function Layout() {
               <Menu size={22} />
             </button>
             <h1 className="text-lg font-semibold text-gray-800 font-heading">
-              {allNavItems.find((item) => location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to)))?.label || 'Gemini Exchange'}
+              {allNavItems.find((item) => location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to)))?.label || 'Gemini Trades'}
             </h1>
           </div>
 

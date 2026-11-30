@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
-import { Diamond, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -29,8 +29,8 @@ export default function Login() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-2">
-            <Diamond className="w-8 h-8 text-sky-500" />
-            <span className="text-3xl font-bold text-sky-600">Gemini</span>
+            <img src="/logo.png" alt="Gemini Trades logo" className="w-10 h-10 object-contain" />
+            <span className="text-3xl font-bold text-sky-600">Gemini Trades</span>
           </div>
           <p className="text-gray-500 text-sm">Secure cryptocurrency trading platform</p>
         </div>

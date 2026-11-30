@@ -1,7 +1,7 @@
 {
-  "name": "tether-gold-exchange",
+  "name": "gemini-trades",
   "version": "1.0.0",
-  "description": "TetherGoldExchange - Secure cryptocurrency trading platform",
+  "description": "Gemini Trades - Secure cryptocurrency trading platform",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "client": "cd client && npm run dev",
