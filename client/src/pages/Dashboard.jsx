@@ -31,7 +31,7 @@ import {
   AreaChart,
   Area,
 } from 'recharts';
-import { formatCurrency, formatNumber } from '../lib/utils';
+import { formatCurrency, formatNumber, usdToInr } from '../lib/utils';
 
 const CRYPTO_CONFIG = {
   BTC: { bg: 'bg-orange-500/10', color: 'text-orange-500', label: 'Bitcoin', coinId: 'bitcoin' },
@@ -83,7 +83,7 @@ const DRIFT_CONFIGS = [
 
 const SAMPLE_NEWS = [
   {
-    title: 'Bitcoin Surges Past $72K as Institutional Demand Grows',
+    title: 'Bitcoin Surges Past ₹60L as Institutional Demand Grows',
     summary:
       'Major financial institutions continue to increase their Bitcoin holdings, driving prices to new highs this quarter.',
     time: '2h ago',
@@ -486,10 +486,7 @@ async function fetchPrices() {
             </p>
 
             <p className="font-heading text-3xl font-bold text-gray-800">
-              {formatCurrency(balance)}{' '}
-              <span className="text-lg text-gray-400 font-normal">
-                USDT
-              </span>
+              {formatCurrency(balance)}
             </p>
           </div>
 
@@ -729,7 +726,7 @@ async function fetchPrices() {
 
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-gray-800 truncate">
-                            {symbol}/USDT
+                            {symbol}/INR
                           </p>
 
                           <p className="text-xs text-gray-400 truncate">
@@ -763,7 +760,7 @@ async function fetchPrices() {
                       <p className="font-heading text-lg font-bold text-gray-800 mb-2">
                         {price > 0
                           ? formatCurrency(price)
-                          : '$0.00'}
+                          : '₹0.00'}
                       </p>
 
                       <div className="space-y-1">
@@ -773,7 +770,7 @@ async function fetchPrices() {
                           </span>
 
                           <span className="text-gray-600">
-                            {formatNumber(volume)}
+                            ₹{formatNumber(usdToInr(volume))}
                           </span>
                         </div>
 
@@ -811,7 +808,7 @@ async function fetchPrices() {
                     </p>
 
                     <p className="font-heading text-lg font-bold text-gray-800 truncate">
-                      {selectedCrypto}/USDT
+                      {selectedCrypto}/INR
                     </p>
                   </div>
                 </div>
@@ -891,7 +888,7 @@ async function fetchPrices() {
                       axisLine={false}
                       tickLine={false}
                       tickFormatter={(v) =>
-                        `$${v.toLocaleString()}`
+                        `₹${formatNumber(usdToInr(v), 1)}`
                       }
                       width={70}
                     />
@@ -1010,7 +1007,7 @@ async function fetchPrices() {
 
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-gray-800 truncate">
-                              {symbol}/USDT
+                              {symbol}/INR
                             </p>
 
                             <p className="text-xs text-gray-400">
@@ -1147,7 +1144,7 @@ async function fetchPrices() {
 
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-gray-800 truncate">
-                              {symbol}/USDT
+                              {symbol}/INR
                             </p>
 
                             <p className="text-xs text-gray-400 capitalize">

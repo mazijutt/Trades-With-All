@@ -4,6 +4,14 @@ import User from '../models/User.js';
 import Notification from '../models/Notification.js';
 import Setting from '../models/Setting.js';
 import { protect, adminOnly } from '../middleware/auth.js';
+import { formatInrFromUsd } from '../utils/currency.js';
+
+function formatInr(value) {
+  return `₹${(Number(value) || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 const router = express.Router();
 
@@ -67,7 +75,7 @@ router.post('/', protect, async (req, res) => {
       user_id: req.user._id,
       user_email: 'admin',
       title: type === 'deposit' ? 'New Deposit Request' : 'New Withdrawal Request',
-      message: `${req.user.email} requested a ${type} of $${finalAmount}${finalInr ? ` (₹${finalInr})` : ''} via ${finalMethod}${bankDetails ? ` to ${bankDetails.bank_name} ${bankDetails.account_number}` : ''}`,
+      message: `${req.user.email} requested a ${type} of ${finalInr > 0 ? formatInr(finalInr) : await formatInrFromUsd(finalAmount)} via ${finalMethod}${bankDetails ? ` to ${bankDetails.bank_name} ${bankDetails.account_number}` : ''}`,
       type: type === 'deposit' ? 'deposit_request' : 'withdrawal_request',
       related_id: transaction._id.toString(),
     });
@@ -125,7 +133,7 @@ router.post('/:id/approve', protect, adminOnly, async (req, res) => {
       user_id: transaction.user_id,
       user_email: transaction.user_email,
       title: `${transaction.type === 'deposit' ? 'Deposit' : 'Withdrawal'} Approved`,
-      message: `Your ${transaction.type} of $${transaction.amount}${transaction.amount_inr ? ` (₹${transaction.amount_inr})` : ''} has been approved.${mayPayOut ? ' Payout will be sent to your bank account.' : ''}`,
+      message: `Your ${transaction.type} of ${transaction.amount_inr > 0 ? formatInr(transaction.amount_inr) : await formatInrFromUsd(transaction.amount)} has been approved.${mayPayOut ? ' Payout will be sent to your bank account.' : ''}`,
       type: transaction.type === 'deposit' ? 'deposit_approved' : 'withdrawal_approved',
       related_id: transaction._id.toString(),
     });
@@ -150,7 +158,7 @@ router.post('/:id/reject', protect, adminOnly, async (req, res) => {
       user_id: transaction.user_id,
       user_email: transaction.user_email,
       title: `${transaction.type === 'deposit' ? 'Deposit' : 'Withdrawal'} Rejected`,
-      message: `Your ${transaction.type} of $${transaction.amount}${transaction.amount_inr ? ` (₹${transaction.amount_inr})` : ''} has been rejected. ${reason || ''}`,
+      message: `Your ${transaction.type} of ${transaction.amount_inr > 0 ? formatInr(transaction.amount_inr) : await formatInrFromUsd(transaction.amount)} has been rejected. ${reason || ''}`,
       type: transaction.type === 'deposit' ? 'deposit_rejected' : 'withdrawal_rejected',
       related_id: transaction._id.toString(),
     });

@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import Notification from '../models/Notification.js';
 import { protect, adminOnly } from '../middleware/auth.js';
 import { getCryptoPrice, getCoinId } from '../utils/prices.js';
+import { formatInrFromUsd } from '../utils/currency.js';
 import { io } from '../server.js';
 
 const router = express.Router();
@@ -183,7 +184,7 @@ router.post('/:id/admin-outcome', protect, adminOnly, async (req, res) => {
         user_id: user._id,
         user_email: user.email,
         title: newWon ? 'Trade Won!' : 'Trade Lost',
-        message: adminText(newWon, trade, profit),
+        message: await adminText(newWon, trade, profit),
         type: newWon ? 'trade_won' : 'trade_lost',
         related_id: trade._id.toString(),
       });
@@ -198,9 +199,13 @@ router.post('/:id/admin-outcome', protect, adminOnly, async (req, res) => {
   }
 });
 
-function adminText(won, trade, profit) {
-  if (won) return `Admin settled your ${trade.direction} trade on ${trade.crypto} — credited $${(trade.amount + profit).toFixed(2)}`;
-  return `Admin settled your ${trade.direction} trade on ${trade.crypto} — lost $${trade.amount.toFixed(2)}`;
+async function adminText(won, trade, profit) {
+  const amount = await formatInrFromUsd(
+    won ? trade.amount + profit : trade.amount
+  );
+
+  if (won) return `Admin settled your ${trade.direction} trade on ${trade.crypto} — credited ${amount}`;
+  return `Admin settled your ${trade.direction} trade on ${trade.crypto} — lost ${amount}`;
 }
 
 export default router;

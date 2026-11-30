@@ -4,6 +4,7 @@ import Trade from '../models/Trade.js';
 import Transaction from '../models/Transaction.js';
 import Notification from '../models/Notification.js';
 import { protect, adminOnly } from '../middleware/auth.js';
+import { formatInrFromUsd } from '../utils/currency.js';
 
 const router = express.Router();
 
@@ -147,7 +148,7 @@ router.post('/users/:id/freeze', protect, adminOnly, async (req, res) => {
         user_id: user._id,
         title: 'Amount Frozen',
         message:
-          `$${freezeAmount.toFixed(2)} has been frozen from your available balance.` +
+          `${await formatInrFromUsd(freezeAmount)} has been frozen from your available balance.` +
           (reason ? ` Reason: ${reason}` : ''),
         type: 'warning',
       });
@@ -237,7 +238,7 @@ router.post('/users/:id/unfreeze', protect, adminOnly, async (req, res) => {
         user_id: user._id,
         title: 'Amount Unfrozen',
         message:
-          `$${unfreezeAmount.toFixed(2)} has been unfrozen and is now available.` +
+          `${await formatInrFromUsd(unfreezeAmount)} has been unfrozen and is now available.` +
           (reason ? ` ${reason}` : ''),
         type: 'success',
       });

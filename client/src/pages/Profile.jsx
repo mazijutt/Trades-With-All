@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
 import api from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
+import { useCurrency } from '../contexts/CurrencyContext';
+import { formatCurrency } from '../lib/utils';
 import { Shield, ShieldCheck, Lock, Globe, Camera, CircleAlert, Clock, Check, Loader2, Gift, Copy } from 'lucide-react';
 
 export default function Profile() {
   const { user, updateUser, fetchUser } = useAuth();
+  const { inrRate } = useCurrency();
   const [activeTab, setActiveTab] = useState('identity');
 
   const [identityForm, setIdentityForm] = useState({
@@ -534,7 +537,7 @@ export default function Profile() {
               <h3 className="font-heading text-lg font-bold text-gray-900">Referral Program</h3>
             </div>
             <p className="text-sm text-gray-500">
-              Share your code and earn a <span className="font-semibold text-sky-600">$5 bonus</span> for every friend who signs up using your referral link.
+              Share your code and earn a <span className="font-semibold text-sky-600">₹{(5 * inrRate).toLocaleString('en-IN')} bonus</span> for every friend who signs up using your referral link.
             </p>
 
             <div className="grid grid-cols-2 gap-3">
@@ -544,7 +547,7 @@ export default function Profile() {
               </div>
               <div className="bg-emerald-50/60 rounded-xl p-4 text-center">
                 <p className="text-gray-400 text-xs uppercase tracking-wider mb-1">Referral Earnings</p>
-                <p className="font-heading text-2xl font-bold text-emerald-600">${(user?.referral_earnings || 0).toFixed(2)}</p>
+                <p className="font-heading text-2xl font-bold text-emerald-600">{formatCurrency(user?.referral_earnings || 0)}</p>
               </div>
             </div>
 

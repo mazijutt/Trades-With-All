@@ -16,7 +16,10 @@ router.get('/public', async (req, res) => {
     for (const s of settings) {
       result[s.key] = s.value;
     }
-    res.json({ support_telegram: String(result.support_telegram).replace(/^@/, '') });
+    res.json({
+      support_telegram: String(result.support_telegram).replace(/^@/, ''),
+      inr_rate: Number(result.inr_rate) || DEFAULTS.inr_rate,
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

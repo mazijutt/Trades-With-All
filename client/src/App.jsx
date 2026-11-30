@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { CurrencyProvider } from './contexts/CurrencyContext';
 import Layout from './components/Layout';
 import SupportButton from './components/SupportButton';
 import Home from './pages/Home';
@@ -55,21 +56,23 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <SupportButton />
-        <Routes>
-          <Route path="/" element={<LandingRoute />} />
-          <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-          <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-          <Route path="/dashboard" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-            <Route index element={<Dashboard />} />
-            <Route path="trade" element={<Trade />} />
-            <Route path="wallet" element={<Wallet />} />
-            <Route path="profile" element={<Profile />} />
-            <Route path="admin" element={<Admin />} />
-            <Route path="notifications" element={<Notifications />} />
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <CurrencyProvider>
+          <SupportButton />
+          <Routes>
+            <Route path="/" element={<LandingRoute />} />
+            <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+            <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+            <Route path="/dashboard" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+              <Route index element={<Dashboard />} />
+              <Route path="trade" element={<Trade />} />
+              <Route path="wallet" element={<Wallet />} />
+              <Route path="profile" element={<Profile />} />
+              <Route path="admin" element={<Admin />} />
+              <Route path="notifications" element={<Notifications />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </CurrencyProvider>
       </AuthProvider>
     </BrowserRouter>
   );

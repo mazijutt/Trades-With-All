@@ -21,7 +21,8 @@ import {
   Send,
 } from 'lucide-react';
 import api from '../lib/api';
-import { formatCurrency, formatNumber } from '../lib/utils';
+import { formatNumber, formatPrice, usdToInr } from '../lib/utils';
+import { useCurrency } from '../contexts/CurrencyContext';
 
 const COIN_META = {
   BTC: { name: 'Bitcoin', color: 'from-orange-400 to-amber-600' },
@@ -34,11 +35,11 @@ const COIN_META = {
   DOT: { name: 'Polkadot', color: 'from-rose-400 to-pink-600' },
 };
 
-const FEATURES = [
+const getFeatures = (rate) => [
   { icon: BarChart3, title: 'Crypto Trading', desc: 'Trade Bitcoin, Ethereum and 6+ assets with lightning-fast execution and a simple buy/sell interface.' },
   { icon: Landmark, title: 'India Bank Deposits', desc: 'Deposit directly via NEFT/UPI in INR. Your USDT is credited instantly at a transparent fixed rate.' },
   { icon: Wallet, title: 'Bank Withdrawals', desc: 'Withdraw to your own bank account in INR. Save your bank once and request payouts in seconds.' },
-  { icon: Gift, title: 'Referral Rewards', desc: 'Earn a $5 bonus for every friend you refer. Share your code and grow your earnings.' },
+  { icon: Gift, title: 'Referral Rewards', desc: `Earn a ₹${(5 * rate).toLocaleString('en-IN')} bonus for every friend you refer. Share your code and grow your earnings.` },
   { icon: ShieldCheck, title: 'Bank-Grade Security', desc: 'Protected accounts, identity verification and manual review of every transaction for your safety.' },
   { icon: Headphones, title: '24/7 Support', desc: 'Our support team is always online to help you with deposits, withdrawals and trading questions.' },
 ];
@@ -57,6 +58,7 @@ const NAV_LINKS = [
 ];
 
 export default function Home() {
+  const { inrRate } = useCurrency();
   const [prices, setPrices] = useState({});
   const [pricesOk, setPricesOk] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -203,7 +205,7 @@ export default function Home() {
                 <CoinIcon symbol={c} />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-gray-900 truncate">{COIN_META[c].name} <span className="text-gray-400 font-medium">{c}</span></p>
-                  <p className="text-gray-800 font-bold mt-1">{formatCurrency(prices[c]?.price || 0)}</p>
+                  <p className="text-gray-800 font-bold mt-1">{formatPrice(prices[c]?.price || 0)}</p>
                   <Change value={prices[c]?.change_24h} className="text-xs" />
                 </div>
               </div>
@@ -218,7 +220,7 @@ export default function Home() {
             <div className="text-center lg:text-left lg:pr-6">
               <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">24h Volume</p>
               <p className="font-heading text-2xl font-bold">
-                {pricesOk ? `$${formatNumber(totalVolume)}` : '$1.2B+'}
+                {pricesOk ? `₹${formatNumber(usdToInr(totalVolume))}` : '₹1.2B+'}
               </p>
             </div>
             <div className="text-center lg:text-left lg:px-6">
@@ -256,15 +258,15 @@ export default function Home() {
                   <CoinIcon symbol={c} className="w-9 h-9" />
                   <div>
                     <p className="text-sm font-semibold text-gray-900">{COIN_META[c].name}</p>
-                    <p className="text-gray-400 text-xs">{c}/USDT</p>
+                    <p className="text-gray-400 text-xs">{c}/INR</p>
                   </div>
                 </div>
                 <Change value={prices[c]?.change_24h} className="text-xs" />
               </div>
-              <p className="font-heading text-xl font-bold text-gray-900">{formatCurrency(prices[c]?.price || 0)}</p>
+              <p className="font-heading text-xl font-bold text-gray-900">{formatPrice(prices[c]?.price || 0)}</p>
               <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
                 <span className="text-gray-400 text-xs">24h Vol</span>
-                <span className="text-gray-600 text-xs font-medium">{pricesOk ? `$${formatNumber(prices[c]?.volume_24h || 0)}` : '--'}</span>
+                <span className="text-gray-600 text-xs font-medium">{pricesOk ? `₹${formatNumber(usdToInr(prices[c]?.volume_24h || 0))}` : '--'}</span>
               </div>
             </div>
           ))}
@@ -284,7 +286,7 @@ export default function Home() {
             <h2 className="font-heading text-3xl md:text-4xl font-bold text-gray-900">Everything you need to trade</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {FEATURES.map((f) => {
+            {getFeatures(inrRate).map((f) => {
               const Icon = f.icon;
               return (
                 <div key={f.title} className="bg-white border border-sky-100 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">

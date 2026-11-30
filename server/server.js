@@ -8,6 +8,7 @@ import connectDB from './config.js';
 import Trade from './models/Trade.js';
 import User from './models/User.js';
 import Notification from './models/Notification.js';
+import { formatInrFromUsd } from './utils/currency.js';
 
 dotenv.config();
 
@@ -150,7 +151,9 @@ const resolveExpiredTrades = async () => {
             message:
               `Your ${trade.direction} trade on ${trade.crypto} ` +
               `${trade.status === 'won' ? 'earned' : 'lost'} ` +
-              `$${Math.abs(trade.profit_loss).toFixed(2)}`,
+              await formatInrFromUsd(
+                Math.abs(trade.profit_loss)
+              ),
             type:
               trade.status === 'won'
                 ? 'trade_won'

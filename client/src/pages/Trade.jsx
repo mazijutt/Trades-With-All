@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import api from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
+import { useCurrency } from '../contexts/CurrencyContext';
 import {
   ArrowUpRight,
   ArrowDownRight,
@@ -22,9 +23,14 @@ import {
   ColorType,
   CrosshairMode,
   CandlestickSeries,
+  LineSeries,
 } from 'lightweight-charts';
 
-import { formatCurrency } from '../lib/utils';
+import {
+  formatCurrency,
+  formatInr,
+  formatPrice,
+} from '../lib/utils';
 
 const CRYPTO_CONFIG = {
   BTC: {
@@ -97,21 +103,12 @@ const PREMIUM_DURATIONS = [
   { seconds: 180, profit: 82 },
 ];
 
-const QUICK_AMOUNTS = [10, 25, 50, 100];
+/* Quick trade amounts are entered in INR. */
+const QUICK_AMOUNT_USDT = [10, 25, 50, 100];
 
 function getDurationLabel(seconds) {
   if (seconds >= 60) return `${seconds / 60}m`;
   return `${seconds}s`;
-}
-
-function formatPrice(price) {
-  if (!price) return '$0.00';
-
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: price < 1 ? 5 : 2,
-  }).format(price);
 }
 
 function getStatusBadge(status) {
@@ -149,6 +146,7 @@ function getTradeId(trade) {
 
 export default function Trade() {
   const { user, updateUser } = useAuth();
+  const { inrRate, inrToUsd } = useCurrency();
 
   const [prices, setPrices] = useState({});
   const [selectedCrypto, setSelectedCrypto] = useState('BTC');
@@ -164,11 +162,13 @@ export default function Trade() {
   const [countdowns, setCountdowns] = useState({});
   const [chartLoading, setChartLoading] = useState(false);
   const [chartError, setChartError] = useState(false);
+  const [chartType, setChartType] = useState('both');
   const [message, setMessage] = useState(null);
 
   const chartContainerRef = useRef(null);
   const chartRef = useRef(null);
   const candleSeriesRef = useRef(null);
+  const lineSeriesRef = useRef(null);
   const resizeObserverRef = useRef(null);
 
   const countdownRef = useRef({});
@@ -207,6 +207,10 @@ export default function Trade() {
 
   const selectedConfig =
     CRYPTO_CONFIG[selectedCrypto];
+
+  const quickAmounts = QUICK_AMOUNT_USDT.map(
+    (usdt) => Math.round(usdt * inrRate)
+  );
 
   const fetchPrices = useCallback(async () => {
     try {
@@ -279,6 +283,15 @@ export default function Trade() {
           fontSize: 11,
         },
 
+        /* Prices fed into the chart are already in INR. */
+        localization: {
+          priceFormatter: (price) =>
+            `₹${Number(price).toLocaleString('en-IN', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`,
+        },
+
         grid: {
           vertLines: {
             color: 'rgba(226, 232, 240, 0.4)',
@@ -332,10 +345,32 @@ export default function Trade() {
           wickDownColor: '#ef4444',
 
           borderVisible: false,
+          priceFormat: {
+            type: 'price',
+            precision: 2,
+            minMove: 0.01,
+          },
+        }
+      );
+
+      const lineSeries = chart.addSeries(
+        LineSeries,
+        {
+          color: '#0ea5e9',
+          lineWidth: 2,
+          priceLineVisible: false,
+          lastValueVisible: false,
+          crosshairMarkerVisible: true,
+          priceFormat: {
+            type: 'price',
+            precision: 2,
+            minMove: 0.01,
+          },
         }
       );
 
       candleSeriesRef.current = candleSeries;
+      lineSeriesRef.current = lineSeries;
       chartRef.current = chart;
 
       /*
@@ -415,12 +450,13 @@ export default function Trade() {
           ? Math.floor(timestamp / 1000)
           : Math.floor(timestamp);
 
+        /* OHLC comes from Binance in USD/USDT -> show INR. */
         return {
           time,
-          open,
-          high,
-          low,
-          close,
+          open: open * inrRate,
+          high: high * inrRate,
+          low: low * inrRate,
+          close: close * inrRate,
         };
       })
       .filter(Boolean);
@@ -449,6 +485,14 @@ export default function Trade() {
     try {
       candleSeriesRef.current.setData(
         uniqueCandles
+      );
+
+      /* Close-price line shown together with the candles. */
+      lineSeriesRef.current?.setData(
+        uniqueCandles.map((candle) => ({
+          time: candle.time,
+          value: candle.close,
+        }))
       );
 
       chartRef.current
@@ -496,7 +540,7 @@ export default function Trade() {
     } finally {
       setChartLoading(false);
     }
-  }, [selectedCrypto]);
+  }, [selectedCrypto, inrRate]);
 
   /*
    * ==============================
@@ -529,6 +573,7 @@ export default function Trade() {
       }
 
       candleSeriesRef.current = null;
+      lineSeriesRef.current = null;
     };
   }, [fetchPrices, fetchTrades]);
 
@@ -542,6 +587,19 @@ export default function Trade() {
     fetchChartData();
     setShowDropdown(false);
   }, [selectedCrypto, fetchChartData]);
+
+  /* Candle / Line / Both visibility. */
+  useEffect(() => {
+    candleSeriesRef.current?.applyOptions({
+      visible: chartType === 'candle' || chartType === 'both',
+    });
+
+    lineSeriesRef.current?.applyOptions({
+      visible: chartType === 'line' || chartType === 'both',
+      lastValueVisible: chartType === 'line',
+      priceLineVisible: chartType === 'line',
+    });
+  }, [chartType]);
 
   /*
    * ==============================
@@ -665,13 +723,24 @@ export default function Trade() {
 
     setMessage(null);
 
+    /* The form is in INR, backend stores USDT. */
+    const amountUsdt = inrToUsd(amountNum);
+
+    if (amountUsdt > (user?.balance ?? 0)) {
+      setMessage({
+        type: 'error',
+        text: 'Insufficient balance.',
+      });
+      return;
+    }
+
     try {
       setPlacing(true);
 
       await api.post('/trades', {
         crypto: selectedCrypto,
         direction,
-        amount: amountNum,
+        amount: amountUsdt,
         duration,
       });
 
@@ -850,7 +919,7 @@ export default function Trade() {
 
                     <div className="text-left">
                       <p className="text-gray-800 font-bold">
-                        {selectedCrypto}/USDT
+                        {selectedCrypto}/INR
                       </p>
 
                       <p className="text-gray-400 text-xs">
@@ -921,7 +990,7 @@ export default function Trade() {
 
                           <div className="text-left flex-1">
                             <p className="text-gray-800 font-semibold text-sm">
-                              {symbol}/USDT
+                              {symbol}/INR
                             </p>
 
                             <p className="text-gray-400 text-xs">
@@ -997,7 +1066,7 @@ export default function Trade() {
                         ? formatPrice(
                             currentPrice
                           )
-                        : '$0.00'}
+                        : '₹0.00'}
                     </span>
                   </div>
                 </div>
@@ -1056,11 +1125,31 @@ export default function Trade() {
                   <CandlestickChart className="w-5 h-5 text-sky-500" />
 
                   <p className="text-sm font-bold text-gray-800">
-                    {selectedCrypto}/USDT{' '}
+                    {selectedCrypto}/INR{' '}
                     <span className="text-gray-400 font-normal text-xs">
-                      · 1 Day · Candle Chart
+                      · 1 Day · Price in ₹
                     </span>
                   </p>
+                </div>
+
+                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-gray-100 border border-gray-200">
+                  {[
+                    ['candle', 'Candle'],
+                    ['line', 'Line'],
+                    ['both', 'Both'],
+                  ].map(([value, label]) => (
+                    <button
+                      key={value}
+                      onClick={() => setChartType(value)}
+                      className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all ${
+                        chartType === value
+                          ? 'bg-white text-sky-600 shadow-sm'
+                          : 'text-gray-400 hover:text-gray-600'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
 
                 <button
@@ -1209,7 +1298,7 @@ export default function Trade() {
                               </span>
 
                               <span className="text-gray-800 font-semibold text-sm">
-                                {trade.crypto}/USDT
+                                {trade.crypto}/INR
                               </span>
                             </div>
 
@@ -1433,7 +1522,7 @@ export default function Trade() {
 
                               <td className="py-3 px-2">
                                 <span className="text-gray-800 font-medium">
-                                  {trade.crypto}/USDT
+                                  {trade.crypto}/INR
                                 </span>
                               </td>
 
@@ -1558,7 +1647,7 @@ export default function Trade() {
                     <Crown className="w-3.5 h-3.5 text-sky-500" />
 
                     <span className="text-sky-600 text-xs font-semibold">
-                      {selectedCrypto}/USDT
+                      {selectedCrypto}/INR
                     </span>
 
                   </div>
@@ -1711,13 +1800,13 @@ export default function Trade() {
                 <div className="mb-5">
 
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
-                    Amount
+                    Amount (INR)
                   </p>
 
                   <div className="relative mb-2">
 
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold">
-                      $
+                      ₹
                     </span>
 
                     <input
@@ -1737,7 +1826,7 @@ export default function Trade() {
 
                   <div className="grid grid-cols-4 gap-2">
 
-                    {QUICK_AMOUNTS.map(
+                    {quickAmounts.map(
                       (qa) => (
                         <button
                           key={qa}
@@ -1752,7 +1841,7 @@ export default function Trade() {
                               : 'bg-gray-100 border-gray-200 text-gray-500 hover:bg-sky-50 hover:border-sky-200'
                           }`}
                         >
-                          ${qa}
+                          ₹{qa.toLocaleString('en-IN')}
                         </button>
                       )
                     )}
@@ -1777,7 +1866,7 @@ export default function Trade() {
 
                         <span className="text-emerald-600 font-semibold text-sm">
                           +
-                          {formatCurrency(
+                          {formatInr(
                             potentialProfit
                           )}
                         </span>
@@ -1791,7 +1880,7 @@ export default function Trade() {
                         </span>
 
                         <span className="text-gray-800 font-bold text-sm">
-                          {formatCurrency(
+                          {formatInr(
                             totalReturn
                           )}
                         </span>

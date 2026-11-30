@@ -1,16 +1,29 @@
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { formatPriceInr, formatUsdAsInr } from "./currency";
+
+export {
+  DEFAULT_INR_RATE,
+  formatInr,
+  formatPriceInr,
+  getInrRate,
+  inrToUsd,
+  setInrRate,
+  usdToInr,
+} from "./currency";
 
 export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
+/* All stored amounts are USD/USDT; display them in INR. */
 export function formatCurrency(amount) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-  }).format(amount);
+  return formatUsdAsInr(amount);
+}
+
+/* Coin prices come from the API in USD. */
+export function formatPrice(price) {
+  return formatPriceInr(price);
 }
 
 export function formatNumber(num, decimals = 2) {

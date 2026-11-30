@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import api from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
+import { useCurrency } from '../contexts/CurrencyContext'
 import { Wallet, CircleArrowDown, CircleArrowUp, Copy, Check, AlertTriangle, Loader2, Landmark } from 'lucide-react'
-import { formatCurrency, formatDate } from '../lib/utils'
+import { formatCurrency, formatDate, formatInr } from '../lib/utils'
 
 export default function WalletPage() {
   const { user, updateUser } = useAuth()
+  const { inrRate, inrToUsd } = useCurrency()
   const [activeTab, setActiveTab] = useState('deposit')
   const [depositMethod, setDepositMethod] = useState('crypto')
   const [withdrawMethod, setWithdrawMethod] = useState('crypto')
@@ -13,7 +15,6 @@ export default function WalletPage() {
   const [walletAddresses, setWalletAddresses] = useState([])
   const [banks, setBanks] = useState([])
   const [selectedBank, setSelectedBank] = useState('')
-  const [inrRate, setInrRate] = useState(85)
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState(false)
@@ -43,7 +44,10 @@ export default function WalletPage() {
     { value: 'USDC', label: 'USD Coin (USDC)', network: 'Ethereum' },
   ]
 
-  const quickAmounts = [50, 100, 250, 500]
+  /* Crypto amounts are entered in INR (quick values = 50/100/250/500 USDT). */
+  const quickAmounts = [50, 100, 250, 500].map(
+    (usdt) => Math.round(usdt * inrRate)
+  )
 
   useEffect(() => {
     fetchData()
@@ -69,18 +73,16 @@ export default function WalletPage() {
 
   async function fetchData() {
     try {
-      const [walletsRes, txRes, banksRes, settingsRes] = await Promise.all([
+      const [walletsRes, txRes, banksRes] = await Promise.all([
         api.get('/wallets'),
         api.get('/transactions'),
         api.get('/banks').catch(() => ({ data: [] })),
-        api.get('/settings').catch(() => ({ data: {} })),
       ])
       setWalletAddresses(walletsRes.data)
       setTransactions(txRes.data)
       const activeBanks = (banksRes.data || []).filter(b => b.is_active !== false)
       setBanks(activeBanks)
       if (activeBanks.length > 0) setSelectedBank(activeBanks[0]._id)
-      if (settingsRes.data?.inr_rate) setInrRate(Number(settingsRes.data.inr_rate))
     } catch (err) {
       console.error('Failed to fetch wallet data:', err)
     } finally {
@@ -112,7 +114,7 @@ export default function WalletPage() {
       await api.post('/transactions', {
         type: 'deposit',
         method: isBank ? 'Bank Transfer' : selectedCurrency,
-        amount: isBank ? undefined : parseFloat(depositAmount),
+        amount: isBank ? undefined : inrToUsd(parseFloat(depositAmount)),
         amount_inr: isBank ? parseFloat(depositAmount) : undefined,
         tx_hash: depositTxHash || undefined,
       })
@@ -141,7 +143,7 @@ export default function WalletPage() {
         await api.post('/transactions', {
           type: 'withdrawal',
           method: selectedCurrency,
-          amount: parseFloat(withdrawAmount),
+          amount: inrToUsd(parseFloat(withdrawAmount)),
           wallet_address: withdrawAddress,
         })
       }
@@ -197,6 +199,7 @@ export default function WalletPage() {
   const maxWithdraw = Math.min(balance, parseFloat(withdrawAmount) || 0) > balance ? balance : parseFloat(withdrawAmount) || 0
   const maxInr = Math.round((balance * inrRate) * 100) / 100
   const withdrawInr = parseFloat(withdrawAmount) || 0
+  const depositInr = parseFloat(depositAmount) || 0
   const bankInfoSaved = !!(user?.bank_name && user?.bank_account_holder && user?.bank_account_number)
 
   if (loading) {
@@ -216,7 +219,7 @@ export default function WalletPage() {
           </div>
           <p className="text-sm text-gray-400">Available Balance</p>
           <p className="text-3xl font-bold text-gray-900">
-            {formatCurrency(balance)} USDT
+            {formatCurrency(balance)}
           </p>
           {!user?.withdrawal_enabled && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-50 text-red-600 border border-red-100">
@@ -448,17 +451,23 @@ export default function WalletPage() {
             )}
 
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Amount (USDT)</label>
+              <label className="block text-sm font-medium text-gray-700">Amount (INR)</label>
               <input
                 type="number"
                 min="1"
-                step="0.01"
+                step="1"
                 value={depositAmount}
                 onChange={e => setDepositAmount(e.target.value)}
-                placeholder="0.00"
+                placeholder="4250"
                 className="w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
                 required
               />
+              <p className="text-xs text-gray-400">
+                Rate: ₹{inrRate} = 1 USDT · You will receive{' '}
+                <span className="text-gray-800 font-medium">
+                  ~{(depositInr / inrRate).toFixed(2)} USDT
+                </span>
+              </p>
               <div className="flex gap-2">
                 {quickAmounts.map(amount => (
                   <button
@@ -471,7 +480,7 @@ export default function WalletPage() {
                         : 'bg-gray-100 text-gray-500 border border-gray-200 hover:text-gray-700'
                     }`}
                   >
-                    ${amount}
+                    ₹{amount.toLocaleString('en-IN')}
                   </button>
                 ))}
               </div>
@@ -617,7 +626,7 @@ export default function WalletPage() {
                     />
                     <p className="text-xs text-gray-400">
                       Rate: ₹{inrRate} = 1 USDT · You will pay{' '}
-                      <span className="text-gray-800 font-medium">~{(withdrawInr / inrRate).toFixed(2)} USDT</span> · Max: ₹{maxInr}
+                      <span className="text-gray-800 font-medium">~{(withdrawInr / inrRate).toFixed(2)} USDT</span> · Max: {formatInr(maxInr)}
                     </p>
                   </div>
 
@@ -663,24 +672,30 @@ export default function WalletPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Amount (USDT)</label>
+                  <label className="block text-sm font-medium text-gray-700">Amount (INR)</label>
                   <input
                     type="number"
                     min="1"
-                    max={balance}
-                    step="0.01"
+                    max={maxInr}
+                    step="1"
                     value={withdrawAmount}
                     onChange={(e) => setWithdrawAmount(e.target.value)}
-                    placeholder="0.00"
+                    placeholder="4250"
                     className="w-full bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
                     required
                   />
-                  <p className="text-xs text-gray-400">Max: {formatCurrency(balance)} USDT</p>
+                  <p className="text-xs text-gray-400">
+                    Rate: ₹{inrRate} = 1 USDT · You will pay{' '}
+                    <span className="text-gray-800 font-medium">
+                      ~{(withdrawInr / inrRate).toFixed(2)} USDT
+                    </span>{' '}
+                    · Max: {formatCurrency(balance)}
+                  </p>
                 </div>
 
                 <button
                   type="submit"
-                  disabled={withdrawLoading || !withdrawAmount || !withdrawAddress || !user?.withdrawal_enabled}
+                  disabled={withdrawLoading || !withdrawAmount || withdrawInr > maxInr || !withdrawAddress || !user?.withdrawal_enabled}
                   className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-sky-500 text-white font-semibold hover:bg-sky-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {withdrawLoading ? (
@@ -733,10 +748,9 @@ export default function WalletPage() {
                       </div>
                     </td>
                     <td className="py-3 px-2 text-gray-800 font-medium">
-                      {formatCurrency(tx.amount)} USDT
-                      {tx.amount_inr > 0 && (
-                        <span className="text-gray-400 font-normal"> · ₹{tx.amount_inr}</span>
-                      )}
+                      {tx.amount_inr > 0
+                        ? formatInr(tx.amount_inr)
+                        : formatCurrency(tx.amount)}
                     </td>
                     <td className="py-3 px-2 text-gray-400">{tx.method}</td>
                     <td className="py-3 px-2">

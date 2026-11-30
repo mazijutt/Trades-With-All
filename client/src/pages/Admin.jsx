@@ -2,10 +2,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
+import { useCurrency } from '../contexts/CurrencyContext';
 import {
   formatCurrency,
   formatDate,
   getCreditScoreTier,
+  inrToUsd,
+  usdToInr,
 } from '../lib/utils';
 
 import {
@@ -235,6 +238,7 @@ function AmountDialog({
   onSubmit,
   onClose,
 }) {
+  const { inrToUsd } = useCurrency();
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -251,7 +255,8 @@ function AmountDialog({
     setError('');
 
     try {
-      await onSubmit(value);
+      /* Form is in INR; totals are stored in USDT. */
+      await onSubmit(inrToUsd(value));
     } catch (err) {
       console.error(err);
       setError(getApiError(err));
@@ -317,6 +322,8 @@ function UserCard({
   user: u,
   onRefresh,
 }) {
+  const { inrRate, inrToUsd } = useCurrency();
+
   const [balanceDialog, setBalanceDialog] =
     useState(false);
 
@@ -414,21 +421,21 @@ function UserCard({
   }
 
   async function handleBalance() {
-    const amount = parseFloat(balanceAmount);
+    const amountInr = parseFloat(balanceAmount);
 
-    if (!amount || amount <= 0) {
+    if (!amountInr || amountInr <= 0) {
       alert('Enter a valid amount.');
       return;
     }
 
     if (
       balanceAction === 'deduct' &&
-      amount > availableBalance
+      amountInr > usdToInr(availableBalance)
     ) {
       alert(
-        `Available balance is only ${availableBalance.toFixed(
-          2
-        )} USDT.`
+        `Available balance is only ${formatCurrency(
+          availableBalance
+        )}.`
       );
       return;
     }
@@ -439,7 +446,7 @@ function UserCard({
           `/users/${userId}/adjust-balance`,
           {
             action: balanceAction,
-            amount,
+            amount: inrToUsd(amountInr),
           }
         ),
       () => {
@@ -450,18 +457,18 @@ function UserCard({
   }
 
   async function handleFreeze() {
-    const amount = parseFloat(freezeAmount);
+    const amountInr = parseFloat(freezeAmount);
 
-    if (!amount || amount <= 0) {
+    if (!amountInr || amountInr <= 0) {
       alert('Enter a valid freeze amount.');
       return;
     }
 
-    if (amount > availableBalance) {
+    if (amountInr > usdToInr(availableBalance)) {
       alert(
-        `You can freeze maximum ${availableBalance.toFixed(
-          2
-        )} USDT.`
+        `You can freeze maximum ${formatCurrency(
+          availableBalance
+        )}.`
       );
       return;
     }
@@ -470,7 +477,7 @@ function UserCard({
       () =>
         api.post(
           `/users/${userId}/freeze`,
-          { amount }
+          { amount: inrToUsd(amountInr) }
         ),
       () => {
         setFreezeDialog(false);
@@ -480,18 +487,18 @@ function UserCard({
   }
 
   async function handleUnfreeze() {
-    const amount = parseFloat(unfreezeAmount);
+    const amountInr = parseFloat(unfreezeAmount);
 
-    if (!amount || amount <= 0) {
+    if (!amountInr || amountInr <= 0) {
       alert('Enter a valid unfreeze amount.');
       return;
     }
 
-    if (amount > frozenBalance) {
+    if (amountInr > usdToInr(frozenBalance)) {
       alert(
-        `Frozen balance is only ${frozenBalance.toFixed(
-          2
-        )} USDT.`
+        `Frozen balance is only ${formatCurrency(
+          frozenBalance
+        )}.`
       );
       return;
     }
@@ -500,7 +507,7 @@ function UserCard({
       () =>
         api.post(
           `/users/${userId}/unfreeze`,
-          { amount }
+          { amount: inrToUsd(amountInr) }
         ),
       () => {
         setUnfreezeDialog(false);
@@ -757,8 +764,8 @@ function UserCard({
             <p className="text-gray-400 text-[10px] mt-0.5">
               {num(u.referral_count)} referred
               {num(u.referral_earnings) > 0 &&
-                ` · $${num(
-                  u.referral_earnings
+                ` · ${formatCurrency(
+                  num(u.referral_earnings)
                 )} earned`}
             </p>
 
@@ -1000,13 +1007,13 @@ function UserCard({
 
           <div>
             <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-2 block">
-              Amount (USDT)
+              Amount (INR) · 1 USDT = ₹{inrRate}
             </label>
 
             <input
               type="number"
               min="0"
-              step="0.01"
+              step="1"
               value={balanceAmount}
               onChange={(e) =>
                 setBalanceAmount(e.target.value)
@@ -1084,8 +1091,8 @@ function UserCard({
           <input
             type="number"
             min="0"
-            max={availableBalance}
-            step="0.01"
+            max={usdToInr(availableBalance)}
+            step="1"
             value={freezeAmount}
             onChange={(e) =>
               setFreezeAmount(e.target.value)
@@ -1154,8 +1161,8 @@ function UserCard({
           <input
             type="number"
             min="0"
-            max={frozenBalance}
-            step="0.01"
+            max={usdToInr(frozenBalance)}
+            step="1"
             value={unfreezeAmount}
             onChange={(e) =>
               setUnfreezeAmount(e.target.value)
@@ -1318,7 +1325,7 @@ function UserCard({
       {depositDialog && (
         <AmountDialog
           title="Add to Total Deposited"
-          label="Amount (USDT)"
+          label="Amount (INR)"
           icon={Banknote}
           actionLabel="Add Deposit"
           onClose={() => setDepositDialog(false)}
@@ -1338,7 +1345,7 @@ function UserCard({
       {withdrawDialog && (
         <AmountDialog
           title="Add to Total Withdrawn"
-          label="Amount (USDT)"
+          label="Amount (INR)"
           icon={Wallet}
           actionLabel="Add Withdrawal"
           onClose={() => setWithdrawDialog(false)}
@@ -1358,7 +1365,7 @@ function UserCard({
       {profitDialog && (
         <AmountDialog
           title="Add to Total Profit"
-          label="Amount (USDT)"
+          label="Amount (INR)"
           icon={HandCoins}
           actionLabel="Add Profit"
           onClose={() => setProfitDialog(false)}
@@ -2947,6 +2954,8 @@ function NotificationsTab({
 function WalletsTab({
   users = [],
 }) {
+  const { refreshRate } = useCurrency();
+
   const safeUsers = Array.isArray(users)
     ? users
     : [];
@@ -3250,6 +3259,7 @@ function WalletsTab({
       );
 
       setInrRate(value);
+      await refreshRate();
 
       alert(
         'INR rate saved successfully.'
