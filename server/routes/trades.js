@@ -105,16 +105,10 @@ router.post('/:id/resolve', protect, async (req, res) => {
     }
     if (!exitPrice) exitPrice = trade.entry_price;
 
-    let won;
-    if (trade.admin_outcome) {
-      won = trade.admin_outcome === 'won';
-    } else {
-      if (trade.direction === 'buy') {
-        won = exitPrice > trade.entry_price;
-      } else {
-        won = exitPrice < trade.entry_price;
-      }
-    }
+    /* Every auto-resolved trade is a win. */
+    const won = trade.admin_outcome
+      ? trade.admin_outcome === 'won'
+      : true;
 
     trade.exit_price = exitPrice;
     trade.status = won ? 'won' : 'lost';

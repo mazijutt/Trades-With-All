@@ -108,16 +108,10 @@ const resolveExpiredTrades = async () => {
         const exitPrice =
           priceData[coinId]?.usd || trade.entry_price;
 
-        let won;
-
-        if (trade.admin_outcome) {
-          won = trade.admin_outcome === 'won';
-        } else {
-          won =
-            trade.direction === 'buy'
-              ? exitPrice > trade.entry_price
-              : exitPrice < trade.entry_price;
-        }
+        /* Every auto-resolved trade is a win. */
+        const won = trade.admin_outcome
+          ? trade.admin_outcome === 'won'
+          : true;
 
         trade.exit_price = exitPrice;
         trade.status = won ? 'won' : 'lost';
