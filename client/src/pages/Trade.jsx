@@ -106,8 +106,8 @@ const PREMIUM_DURATIONS = [
   { seconds: 180, profit: 82 },
 ];
 
-/* Quick trade amounts are entered in INR. */
-const QUICK_AMOUNT_USDT = [10, 25, 50, 100];
+/* Quick trade amounts are fixed INR values. */
+const QUICK_AMOUNTS_INR = [1000, 2000, 5000, 10000];
 
 /* Binance kline intervals used by the price chart. */
 const CHART_TIMEFRAMES = [
@@ -234,10 +234,6 @@ export default function Trade() {
 
   const selectedConfig =
     CRYPTO_CONFIG[selectedCrypto];
-
-  const quickAmounts = QUICK_AMOUNT_USDT.map(
-    (usdt) => Math.round(usdt * inrRate)
-  );
 
   const selectedTimeframe =
     CHART_TIMEFRAMES.find(
@@ -1981,7 +1977,7 @@ export default function Trade() {
 
                   <div className="grid grid-cols-4 gap-2">
 
-                    {quickAmounts.map(
+                    {QUICK_AMOUNTS_INR.map(
                       (qa) => (
                         <button
                           key={qa}
