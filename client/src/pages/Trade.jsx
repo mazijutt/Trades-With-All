@@ -384,7 +384,7 @@ export default function Trade() {
       const lineSeries = chart.addSeries(
         LineSeries,
         {
-          color: '#0ea5e9',
+          color: '#26DDF9',
           lineWidth: 2,
           priceLineVisible: false,
           lastValueVisible: false,

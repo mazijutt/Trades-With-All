@@ -850,13 +850,13 @@ async function fetchPrices() {
                       >
                         <stop
                           offset="5%"
-                          stopColor="#0ea5e9"
+                          stopColor="#26DDF9"
                           stopOpacity={0.25}
                         />
 
                         <stop
                           offset="95%"
-                          stopColor="#0ea5e9"
+                          stopColor="#26DDF9"
                           stopOpacity={0}
                         />
                       </linearGradient>
@@ -900,7 +900,7 @@ async function fetchPrices() {
                     <Area
                       type="monotone"
                       dataKey="price"
-                      stroke="#0ea5e9"
+                      stroke="#26DDF9"
                       strokeWidth={2}
                       fill="url(#skyChartGradient)"
                     />
@@ -908,7 +908,7 @@ async function fetchPrices() {
                     <Line
                       type="monotone"
                       dataKey="price"
-                      stroke="#0369a1"
+                      stroke="#157A89"
                       strokeWidth={1.5}
                       dot={false}
                       activeDot={false}
