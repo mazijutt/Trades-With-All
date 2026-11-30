@@ -16,6 +16,8 @@ import {
   RefreshCw,
   ChevronDown,
   CandlestickChart,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 
 import {
@@ -24,6 +26,7 @@ import {
   CrosshairMode,
   CandlestickSeries,
   LineSeries,
+  BarSeries,
 } from 'lightweight-charts';
 
 import {
@@ -106,6 +109,27 @@ const PREMIUM_DURATIONS = [
 /* Quick trade amounts are entered in INR. */
 const QUICK_AMOUNT_USDT = [10, 25, 50, 100];
 
+/* Binance kline intervals used by the price chart. */
+const CHART_TIMEFRAMES = [
+  { value: '1m', label: '1m', limit: 120 },
+  { value: '3m', label: '3m', limit: 120 },
+  { value: '15m', label: '15m', limit: 96 },
+  { value: '1h', label: '1h', limit: 96 },
+  { value: '4h', label: '4h', limit: 90 },
+  { value: '1d', label: '1d', limit: 90 },
+  { value: '3d', label: '3d', limit: 60 },
+  { value: '1w', label: '1w', limit: 60 },
+  { value: '1M', label: '1M', limit: 48 },
+];
+
+const CHART_TYPES = [
+  ['candle', 'Candle'],
+  ['line', 'Line'],
+  ['bar', 'Bar'],
+  ['both', 'Both'],
+  ['all', 'All'],
+];
+
 function getDurationLabel(seconds) {
   if (seconds >= 60) return `${seconds / 60}m`;
   return `${seconds}s`;
@@ -163,12 +187,15 @@ export default function Trade() {
   const [chartLoading, setChartLoading] = useState(false);
   const [chartError, setChartError] = useState(false);
   const [chartType, setChartType] = useState('both');
+  const [chartTimeframe, setChartTimeframe] = useState('15m');
+  const [chartFullscreen, setChartFullscreen] = useState(false);
   const [message, setMessage] = useState(null);
 
   const chartContainerRef = useRef(null);
   const chartRef = useRef(null);
   const candleSeriesRef = useRef(null);
   const lineSeriesRef = useRef(null);
+  const barSeriesRef = useRef(null);
   const resizeObserverRef = useRef(null);
 
   const countdownRef = useRef({});
@@ -211,6 +238,11 @@ export default function Trade() {
   const quickAmounts = QUICK_AMOUNT_USDT.map(
     (usdt) => Math.round(usdt * inrRate)
   );
+
+  const selectedTimeframe =
+    CHART_TIMEFRAMES.find(
+      (tf) => tf.value === chartTimeframe
+    ) || CHART_TIMEFRAMES[2];
 
   const fetchPrices = useCallback(async () => {
     try {
@@ -272,7 +304,7 @@ export default function Trade() {
     if (!chartRef.current) {
       const chart = createChart(container, {
         width: container.clientWidth,
-        height: 320,
+        height: container.clientHeight || 320,
 
         layout: {
           background: {
@@ -369,8 +401,42 @@ export default function Trade() {
         }
       );
 
+      const barSeries = chart.addSeries(
+        BarSeries,
+        {
+          upColor: '#10b981',
+          downColor: '#ef4444',
+          borderVisible: false,
+          priceFormat: {
+            type: 'price',
+            precision: 2,
+            minMove: 0.01,
+          },
+        }
+      );
+
+      /* Apply the selected chart type on first render. */
+      candleSeries.applyOptions({
+        visible: ['candle', 'both', 'all'].includes(
+          chartType
+        ),
+      });
+
+      lineSeries.applyOptions({
+        visible: ['line', 'both', 'all'].includes(
+          chartType
+        ),
+        lastValueVisible: chartType === 'line',
+        priceLineVisible: chartType === 'line',
+      });
+
+      barSeries.applyOptions({
+        visible: ['bar', 'all'].includes(chartType),
+      });
+
       candleSeriesRef.current = candleSeries;
       lineSeriesRef.current = lineSeries;
+      barSeriesRef.current = barSeries;
       chartRef.current = chart;
 
       /*
@@ -381,14 +447,17 @@ export default function Trade() {
           new ResizeObserver((entries) => {
             if (!entries.length) return;
 
-            const { width } = entries[0].contentRect;
+            const { width, height } =
+              entries[0].contentRect;
 
             if (
               chartRef.current &&
-              width > 0
+              width > 0 &&
+              height > 0
             ) {
               chartRef.current.applyOptions({
                 width,
+                height,
               });
             }
           });
@@ -495,6 +564,11 @@ export default function Trade() {
         }))
       );
 
+      /* Bar (OHLC) series. */
+      barSeriesRef.current?.setData(
+        uniqueCandles
+      );
+
       chartRef.current
         ?.timeScale()
         .fitContent();
@@ -519,7 +593,9 @@ export default function Trade() {
         CRYPTO_CONFIG[selectedCrypto].coinId;
 
       const { data } = await api.get(
-        `/prices/ohlc/${coinId}?interval=15m&limit=96`
+        `/prices/ohlc/${coinId}` +
+          `?interval=${selectedTimeframe.value}` +
+          `&limit=${selectedTimeframe.limit}`
       );
 
       if (
@@ -540,7 +616,7 @@ export default function Trade() {
     } finally {
       setChartLoading(false);
     }
-  }, [selectedCrypto, inrRate]);
+  }, [selectedCrypto, inrRate, chartTimeframe]);
 
   /*
    * ==============================
@@ -574,6 +650,7 @@ export default function Trade() {
 
       candleSeriesRef.current = null;
       lineSeriesRef.current = null;
+      barSeriesRef.current = null;
     };
   }, [fetchPrices, fetchTrades]);
 
@@ -588,18 +665,49 @@ export default function Trade() {
     setShowDropdown(false);
   }, [selectedCrypto, fetchChartData]);
 
-  /* Candle / Line / Both visibility. */
+  /* Candle / Line / Bar visibility. */
   useEffect(() => {
     candleSeriesRef.current?.applyOptions({
-      visible: chartType === 'candle' || chartType === 'both',
+      visible: ['candle', 'both', 'all'].includes(
+        chartType
+      ),
     });
 
     lineSeriesRef.current?.applyOptions({
-      visible: chartType === 'line' || chartType === 'both',
+      visible: ['line', 'both', 'all'].includes(
+        chartType
+      ),
       lastValueVisible: chartType === 'line',
       priceLineVisible: chartType === 'line',
     });
+
+    barSeriesRef.current?.applyOptions({
+      visible: ['bar', 'all'].includes(chartType),
+    });
   }, [chartType]);
+
+  /* Esc closes the expanded chart. */
+  useEffect(() => {
+    if (!chartFullscreen) return;
+
+    function handleEscape(event) {
+      if (event.key === 'Escape') {
+        setChartFullscreen(false);
+      }
+    }
+
+    document.addEventListener(
+      'keydown',
+      handleEscape
+    );
+
+    return () => {
+      document.removeEventListener(
+        'keydown',
+        handleEscape
+      );
+    };
+  }, [chartFullscreen]);
 
   /*
    * ==============================
@@ -1116,31 +1224,90 @@ export default function Trade() {
               </div>
             </div>
 
-            {/* CANDLESTICK CHART */}
-            <div className="bg-white rounded-xl shadow-sm border border-sky-100 p-4">
-
-              <div className="flex items-center justify-between mb-3 px-2">
-
+            {/* PRICE CHART */}
+            <div
+              className={
+                chartFullscreen
+                  ? 'fixed inset-0 z-50 bg-white p-4 flex flex-col'
+                  : 'bg-white rounded-xl shadow-sm border border-sky-100 p-4'
+              }
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2">
                   <CandlestickChart className="w-5 h-5 text-sky-500" />
 
                   <p className="text-sm font-bold text-gray-800">
                     {selectedCrypto}/INR{' '}
                     <span className="text-gray-400 font-normal text-xs">
-                      · 1 Day · Price in ₹
+                      · {selectedTimeframe.label} · Price in ₹
                     </span>
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-gray-100 border border-gray-200">
-                  {[
-                    ['candle', 'Candle'],
-                    ['line', 'Line'],
-                    ['both', 'Both'],
-                  ].map(([value, label]) => (
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={fetchChartData}
+                    className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                    title="Refresh chart"
+                  >
+                    <RefreshCw
+                      className={`w-4 h-4 text-gray-400 ${
+                        chartLoading
+                          ? 'animate-spin'
+                          : ''
+                      }`}
+                    />
+                  </button>
+
+                  <button
+                    onClick={() =>
+                      setChartFullscreen(
+                        (value) => !value
+                      )
+                    }
+                    className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                    title={
+                      chartFullscreen
+                        ? 'Exit fullscreen (Esc)'
+                        : 'Fullscreen chart'
+                    }
+                  >
+                    {chartFullscreen ? (
+                      <Minimize2 className="w-4 h-4 text-gray-500" />
+                    ) : (
+                      <Maximize2 className="w-4 h-4 text-gray-400" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* TIMEFRAMES + CHART TYPES */}
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-gray-100 border border-gray-200 overflow-x-auto">
+                  {CHART_TIMEFRAMES.map((tf) => (
+                    <button
+                      key={tf.value}
+                      onClick={() =>
+                        setChartTimeframe(tf.value)
+                      }
+                      className={`px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition-all ${
+                        chartTimeframe === tf.value
+                          ? 'bg-white text-sky-600 shadow-sm'
+                          : 'text-gray-400 hover:text-gray-600'
+                      }`}
+                    >
+                      {tf.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-gray-100 border border-gray-200">
+                  {CHART_TYPES.map(([value, label]) => (
                     <button
                       key={value}
-                      onClick={() => setChartType(value)}
+                      onClick={() =>
+                        setChartType(value)
+                      }
                       className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-all ${
                         chartType === value
                           ? 'bg-white text-sky-600 shadow-sm'
@@ -1151,31 +1318,19 @@ export default function Trade() {
                     </button>
                   ))}
                 </div>
-
-                <button
-                  onClick={fetchChartData}
-                  className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-                  title="Refresh chart"
-                >
-                  <RefreshCw
-                    className={`w-4 h-4 text-gray-400 ${
-                      chartLoading
-                        ? 'animate-spin'
-                        : ''
-                    }`}
-                  />
-                </button>
               </div>
 
-              {/* IMPORTANT:
-                  Chart container is ALWAYS rendered.
-                  Loading is now an overlay.
-              */}
-              <div className="relative w-full h-[320px]">
-
+              {/* Chart container stays mounted so series survive resizing. */}
+              <div
+                className={
+                  chartFullscreen
+                    ? 'relative flex-1 min-h-0 w-full'
+                    : 'relative w-full h-[320px]'
+                }
+              >
                 <div
                   ref={chartContainerRef}
-                  className="w-full h-[320px]"
+                  className="w-full h-full"
                 />
 
                 {chartLoading && (
