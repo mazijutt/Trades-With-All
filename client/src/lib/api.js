@@ -1,7 +1,13 @@
 import axios from 'axios';
 
+const baseURL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV
+    ? '/api'
+    : 'https://trades-with-all-1.onrender.com/api');
+
 const api = axios.create({
-  baseURL: 'https://trades-with-all-1.onrender.com/api',
+  baseURL,
   headers: {
     'Content-Type': 'application/json',
   },

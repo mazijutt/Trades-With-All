@@ -168,6 +168,59 @@ function getTradeId(trade) {
   return trade._id || trade.id;
 }
 
+/*
+ * Fetch candles directly from Binance's public market-data
+ * mirror in the browser. This keeps the chart working even
+ * when the backend host cannot reach Binance.
+ */
+async function fetchBinanceKlines(
+  symbol,
+  interval,
+  limit
+) {
+  const controller = new AbortController();
+
+  const timer = setTimeout(
+    () => controller.abort(),
+    10000
+  );
+
+  try {
+    const res = await fetch(
+      `https://data-api.binance.vision/api/v3/klines` +
+        `?symbol=${symbol}USDT` +
+        `&interval=${encodeURIComponent(interval)}` +
+        `&limit=${limit}`,
+      { signal: controller.signal }
+    );
+
+    if (!res.ok) {
+      throw new Error(
+        `Binance status ${res.status}`
+      );
+    }
+
+    const rows = await res.json();
+
+    if (!Array.isArray(rows)) {
+      throw new Error(
+        'Binance invalid klines response'
+      );
+    }
+
+    return rows.map((k) => ({
+      time: Math.floor(Number(k[0]) / 1000),
+      open: Number(k[1]),
+      high: Number(k[2]),
+      low: Number(k[3]),
+      close: Number(k[4]),
+      volume: Number(k[5]) || 0,
+    }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default function Trade() {
   const { user, updateUser } = useAuth();
   const { inrRate, inrToUsd } = useCurrency();
@@ -581,37 +634,71 @@ export default function Trade() {
   }
 
   const fetchChartData = useCallback(async () => {
-    try {
-      setChartLoading(true);
-      setChartError(false);
+    setChartLoading(true);
+    setChartError(false);
 
-      const coinId =
-        CRYPTO_CONFIG[selectedCrypto].coinId;
+    const interval = selectedTimeframe.value;
+    const limit = selectedTimeframe.limit;
 
-      const { data } = await api.get(
-        `/prices/ohlc/${coinId}` +
-          `?interval=${selectedTimeframe.value}` +
-          `&limit=${selectedTimeframe.limit}`
-      );
+    let chartData = [];
 
-      if (
-        Array.isArray(data) &&
-        data.length > 0
-      ) {
-        renderCandlestickChart(data);
-      } else {
-        setChartError(true);
+    /*
+     * 1) Browser-side Binance public data.
+     *    Works even when the backend host is geo-blocked.
+     */
+    if (selectedCrypto !== 'BTS') {
+      try {
+        chartData = await fetchBinanceKlines(
+          selectedCrypto,
+          interval,
+          limit
+        );
+      } catch (err) {
+        console.warn(
+          'Browser Binance chart fetch failed:',
+          err.message
+        );
       }
-    } catch (err) {
-      console.error(
-        'Failed to fetch OHLC data:',
-        err
-      );
-
-      setChartError(true);
-    } finally {
-      setChartLoading(false);
     }
+
+    /*
+     * 2) Backend OHLC fallback (Kraken / Binance / CoinGecko).
+     */
+    if (
+      !Array.isArray(chartData) ||
+      chartData.length === 0
+    ) {
+      try {
+        const coinId =
+          CRYPTO_CONFIG[selectedCrypto].coinId;
+
+        const { data } = await api.get(
+          `/prices/ohlc/${coinId}` +
+            `?interval=${interval}` +
+            `&limit=${limit}`
+        );
+
+        if (Array.isArray(data)) {
+          chartData = data;
+        }
+      } catch (err) {
+        console.error(
+          'Failed to fetch OHLC data:',
+          err
+        );
+      }
+    }
+
+    if (
+      Array.isArray(chartData) &&
+      chartData.length > 0
+    ) {
+      renderCandlestickChart(chartData);
+    } else {
+      setChartError(true);
+    }
+
+    setChartLoading(false);
   }, [selectedCrypto, inrRate, chartTimeframe]);
 
   /*
