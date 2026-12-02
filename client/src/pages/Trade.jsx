@@ -988,10 +988,8 @@ export default function Trade() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-          <div className="lg:col-span-2 space-y-6">
-
-            {/* ASSET SELECTOR */}
-            <div className="bg-white rounded-xl shadow-sm border border-sky-100 p-6">
+          {/* ASSET SELECTOR */}
+          <div className="order-1 lg:order-none bg-white rounded-xl shadow-sm border border-sky-100 p-6 lg:col-span-2 lg:col-start-1">
               <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                   Select Asset
@@ -1029,6 +1027,12 @@ export default function Trade() {
                       <p className="text-gray-400 text-xs">
                         {selectedConfig.label}
                       </p>
+
+                      {currentPrice > 0 && (
+                        <p className="text-gray-500 text-xs font-semibold mt-0.5 tabular-nums">
+                          {formatPrice(currentPrice)}
+                        </p>
+                      )}
                     </div>
 
                     {currentPrice > 0 && (
@@ -1155,8 +1159,11 @@ export default function Trade() {
               </div>
             </div>
 
-            {/* PRICE DISPLAY */}
-            <div className="bg-white rounded-xl shadow-sm border border-sky-100 p-6">
+          {/* LEFT COLUMN: price, chart, trades */}
+          <div className="order-3 lg:order-none lg:col-span-2 lg:col-start-1 space-y-6">
+
+            {/* PRICE DISPLAY (desktop only on mobile replaced by Trade Form) */}
+            <div className="hidden lg:block bg-white rounded-xl shadow-sm border border-sky-100 p-6">
               <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
 
                 <div>
@@ -1781,9 +1788,9 @@ export default function Trade() {
           </div>
 
           {/* TRADE FORM */}
-          <div className="lg:col-span-1">
+          <div className="order-2 lg:order-none lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:row-span-2">
 
-            <div className="sticky top-4 space-y-6">
+            <div className="lg:sticky lg:top-4 space-y-6">
 
               <div className="bg-white rounded-xl shadow-sm border border-sky-100 p-5">
 

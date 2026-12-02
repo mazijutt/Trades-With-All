@@ -25,8 +25,45 @@ const COINS = [
 const BINANCE_TICKER_URL =
   'https://api.binance.com/api/v3/ticker/24hr';
 
+/*
+ * Public market-data mirror. This endpoint is reachable from
+ * cloud hosts where api.binance.com is geo-blocked.
+ */
 const BINANCE_KLINES_URL =
-  'https://api.binance.com/api/v3/klines';
+  'https://data-api.binance.vision/api/v3/klines';
+
+/*
+ * Kraken is used as the primary OHLC source because it is
+ * reachable from cloud/US hosts without an API key.
+ */
+const KRAKEN_OHLC_URL =
+  'https://api.kraken.com/0/public/OHLC';
+
+const KRAKEN_PAIRS = {
+  BTC: 'XBTUSD',
+  ETH: 'ETHUSD',
+  BNB: 'BNBUSD',
+  SOL: 'SOLUSD',
+  XRP: 'XRPUSD',
+  DOGE: 'DOGEUSD',
+  ADA: 'ADAUSD',
+  DOT: 'DOTUSD',
+};
+
+/*
+ * Map the chart timeframes to Kraken's interval (minutes).
+ */
+const KRAKEN_INTERVALS = {
+  '1m': 1,
+  '3m': 5,
+  '15m': 15,
+  '1h': 60,
+  '4h': 240,
+  '1d': 1440,
+  '3d': 1440,
+  '1w': 10080,
+  '1M': 21600,
+};
 
 const BYBIT_TICKER_URL =
   'https://api.bybit.com/v5/market/tickers?category=spot';
@@ -471,9 +508,29 @@ export async function getOHLC(
   let ohlc = null;
 
   /*
+   * Kraken first: it works from cloud hosts where Binance
+   * and Bybit are blocked.
+   */
+  try {
+    ohlc = await fetchOHLCFromKraken(
+      normalized,
+      interval,
+      limit
+    );
+  } catch (error) {
+    console.warn(
+      `Kraken OHLC fetch failed for ${normalized}:`,
+      error.message
+    );
+  }
+
+  /*
    * BTS does not use Binance.
    */
-  if (normalized !== 'BTS') {
+  if (
+    !ohlc &&
+    normalized !== 'BTS'
+  ) {
     try {
       ohlc =
         await fetchOHLCFromBinance(
@@ -517,6 +574,99 @@ export async function getOHLC(
   }
 
   return cached?.data || [];
+}
+
+/* =========================================================
+   KRAKEN OHLC
+   ========================================================= */
+
+async function fetchOHLCFromKraken(
+  symbol,
+  interval,
+  limit
+) {
+  const pair = KRAKEN_PAIRS[symbol];
+
+  if (!pair) {
+    throw new Error(
+      `Kraken does not support ${symbol}`
+    );
+  }
+
+  const krakenInterval =
+    KRAKEN_INTERVALS[interval] || 15;
+
+  const url =
+    `${KRAKEN_OHLC_URL}` +
+    `?pair=${pair}` +
+    `&interval=${krakenInterval}`;
+
+  const res = await fetchWithTimeout(url);
+
+  if (!res.ok) {
+    throw new Error(
+      `Kraken OHLC status ${res.status}`
+    );
+  }
+
+  const data = await res.json();
+
+  if (
+    Array.isArray(data?.error) &&
+    data.error.length > 0
+  ) {
+    throw new Error(
+      `Kraken OHLC error: ${data.error.join(', ')}`
+    );
+  }
+
+  if (!data?.result) {
+    throw new Error(
+      'Kraken OHLC empty result'
+    );
+  }
+
+  /*
+   * Kraken returns { PAIR: [...candles], last: <time> }.
+   */
+  const candles = Object.entries(data.result)
+    .filter(([key]) => key !== 'last')
+    .map(([, value]) => value)
+    .find((value) => Array.isArray(value));
+
+  if (!candles || candles.length === 0) {
+    throw new Error(
+      'Kraken OHLC no candles'
+    );
+  }
+
+  const ohlc = candles.map((c) => ({
+    time: Math.floor(Number(c[0])),
+    open: Number(c[1]),
+    high: Number(c[2]),
+    low: Number(c[3]),
+    close: Number(c[4]),
+    volume: Number(c[6]) || 0,
+  }));
+
+  const valid = ohlc.filter(
+    (c) =>
+      Number.isFinite(c.time) &&
+      Number.isFinite(c.open) &&
+      Number.isFinite(c.high) &&
+      Number.isFinite(c.low) &&
+      Number.isFinite(c.close)
+  );
+
+  if (valid.length === 0) {
+    throw new Error(
+      'Kraken OHLC invalid candles'
+    );
+  }
+
+  return limit && valid.length > limit
+    ? valid.slice(-limit)
+    : valid;
 }
 
 /* =========================================================
