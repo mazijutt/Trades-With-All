@@ -106,8 +106,8 @@ const PREMIUM_DURATIONS = [
   { seconds: 180, profit: 82 },
 ];
 
-/* Quick trade amounts are fixed INR values. */
-const QUICK_AMOUNTS_INR = [1000, 2000, 5000, 10000];
+/* Quick trade amounts as a percentage of available balance. */
+const QUICK_AMOUNT_PERCENTS = [20, 30, 40, 50];
 
 /* Binance kline intervals used by the price chart. */
 const CHART_TIMEFRAMES = [
@@ -275,6 +275,13 @@ export default function Trade() {
       : null;
 
   const amountNum = parseFloat(amount) || 0;
+
+  /*
+   * Balance is stored in USDT; convert to INR so the
+   * percentage buttons fill the INR amount field.
+   */
+  const balanceInr =
+    (user?.balance ?? 0) * inrRate;
 
   const profitPercent =
     selectedDurationData?.profit || 0;
@@ -2075,24 +2082,36 @@ export default function Trade() {
 
                   <div className="grid grid-cols-4 gap-2">
 
-                    {QUICK_AMOUNTS_INR.map(
-                      (qa) => (
-                        <button
-                          key={qa}
-                          onClick={() =>
-                            setAmount(
-                              String(qa)
-                            )
-                          }
-                          className={`py-1.5 lg:py-2 rounded-xl border text-xs font-semibold transition-all ${
-                            amountNum === qa
-                              ? 'bg-sky-50 border-sky-200 text-sky-600'
-                              : 'bg-gray-100 border-gray-200 text-gray-500 hover:bg-sky-50 hover:border-sky-200'
-                          }`}
-                        >
-                          ₹{qa.toLocaleString('en-IN')}
-                        </button>
-                      )
+                    {QUICK_AMOUNT_PERCENTS.map(
+                      (percent) => {
+                        const percentAmount =
+                          Math.round(
+                            (balanceInr *
+                              percent) /
+                              100
+                          );
+
+                        return (
+                          <button
+                            key={percent}
+                            onClick={() =>
+                              setAmount(
+                                String(
+                                  percentAmount
+                                )
+                              )
+                            }
+                            className={`py-1.5 lg:py-2 rounded-xl border text-xs font-semibold transition-all ${
+                              amountNum ===
+                              percentAmount
+                                ? 'bg-sky-50 border-sky-200 text-sky-600'
+                                : 'bg-gray-100 border-gray-200 text-gray-500 hover:bg-sky-50 hover:border-sky-200'
+                            }`}
+                          >
+                            {percent}%
+                          </button>
+                        );
+                      }
                     )}
 
                   </div>
