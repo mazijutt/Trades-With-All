@@ -1246,8 +1246,8 @@ export default function Trade() {
               </div>
             </div>
 
-          {/* LEFT COLUMN: price, chart, trades */}
-          <div className="order-3 lg:order-none lg:col-span-2 lg:col-start-1 space-y-6">
+          {/* CHART COLUMN: live price (desktop) + chart */}
+          <div className="order-2 lg:order-none lg:col-span-2 lg:col-start-1 space-y-6">
 
             {/* PRICE DISPLAY (desktop only on mobile replaced by Trade Form) */}
             <div className="hidden lg:block bg-white rounded-xl shadow-sm border border-sky-100 p-6">
@@ -1458,6 +1458,10 @@ export default function Trade() {
                   )}
               </div>
             </div>
+          </div>
+
+          {/* TRADES COLUMN: active trades + history */}
+          <div className="order-4 lg:order-none lg:col-span-2 lg:col-start-1 space-y-6">
 
             {/* ACTIVE TRADES */}
             {activeTrades.length > 0 && (
@@ -1875,13 +1879,13 @@ export default function Trade() {
           </div>
 
           {/* TRADE FORM */}
-          <div className="order-2 lg:order-none lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:row-span-2">
+          <div className="order-3 lg:order-none lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:row-span-3">
 
             <div className="lg:sticky lg:top-4 space-y-6">
 
-              <div className="bg-white rounded-xl shadow-sm border border-sky-100 p-5">
+              <div className="bg-white rounded-xl shadow-sm border border-sky-100 p-4 lg:p-5">
 
-                <div className="flex items-center justify-between mb-5">
+                <div className="flex items-center justify-between mb-4 lg:mb-5">
 
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                     Trade Form
@@ -1898,13 +1902,13 @@ export default function Trade() {
                   </div>
                 </div>
 
-                <div className="mb-5 p-3 rounded-xl bg-gray-50 border border-gray-100">
+                <div className="mb-4 lg:mb-5 p-2.5 lg:p-3 rounded-xl bg-gray-50 border border-gray-100">
 
                   <p className="text-gray-400 text-xs mb-1">
                     Available Balance
                   </p>
 
-                  <p className="text-xl font-bold text-gray-800">
+                  <p className="text-lg lg:text-xl font-bold text-gray-800">
                     {formatCurrency(
                       user?.balance ?? 0
                     )}
@@ -1912,7 +1916,7 @@ export default function Trade() {
                 </div>
 
                 {/* DIRECTION */}
-                <div className="mb-5">
+                <div className="mb-4 lg:mb-5">
 
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
                     Direction
@@ -1924,7 +1928,7 @@ export default function Trade() {
                       onClick={() =>
                         setDirection('buy')
                       }
-                      className={`flex items-center justify-center gap-2 py-3 rounded-xl border font-semibold text-sm transition-all ${
+                      className={`flex items-center justify-center gap-2 py-2.5 lg:py-3 rounded-xl border font-semibold text-sm transition-all ${
                         direction === 'buy'
                           ? 'bg-emerald-50 border-emerald-200 text-emerald-600 ring-1 ring-emerald-200'
                           : 'bg-gray-50 border-gray-200 text-gray-400 hover:bg-gray-100'
@@ -1938,7 +1942,7 @@ export default function Trade() {
                       onClick={() =>
                         setDirection('sell')
                       }
-                      className={`flex items-center justify-center gap-2 py-3 rounded-xl border font-semibold text-sm transition-all ${
+                      className={`flex items-center justify-center gap-2 py-2.5 lg:py-3 rounded-xl border font-semibold text-sm transition-all ${
                         direction === 'sell'
                           ? 'bg-red-50 border-red-200 text-red-600 ring-1 ring-red-200'
                           : 'bg-gray-50 border-gray-200 text-gray-400 hover:bg-gray-100'
@@ -1952,7 +1956,7 @@ export default function Trade() {
                 </div>
 
                 {/* DURATION */}
-                <div className="mb-5">
+                <div className="mb-4 lg:mb-5">
 
                   <div className="flex items-center justify-between mb-2">
 
@@ -1999,7 +2003,7 @@ export default function Trade() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-4 lg:grid-cols-2 gap-1.5 lg:gap-2">
 
                     {selectedDurations.map(
                       (d) => (
@@ -2010,7 +2014,7 @@ export default function Trade() {
                               d.seconds
                             )
                           }
-                          className={`flex flex-col items-center gap-1 p-3 rounded-xl border transition-all ${
+                          className={`flex flex-col items-center gap-1 p-2 lg:p-3 rounded-xl border transition-all ${
                             duration ===
                             d.seconds
                               ? 'ring-2 ring-sky-500 bg-sky-50 border-sky-200'
@@ -2042,7 +2046,7 @@ export default function Trade() {
                 </div>
 
                 {/* AMOUNT */}
-                <div className="mb-5">
+                <div className="mb-4 lg:mb-5">
 
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
                     Amount (INR)
@@ -2065,7 +2069,7 @@ export default function Trade() {
                       placeholder="0.00"
                       min="1"
                       step="1"
-                      className="w-full pl-7 pr-4 py-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 text-lg font-semibold placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-300 transition-all"
+                      className="w-full pl-7 pr-4 py-2.5 lg:py-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800 text-base lg:text-lg font-semibold placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-300 transition-all"
                     />
                   </div>
 
@@ -2080,7 +2084,7 @@ export default function Trade() {
                               String(qa)
                             )
                           }
-                          className={`py-2 rounded-xl border text-xs font-semibold transition-all ${
+                          className={`py-1.5 lg:py-2 rounded-xl border text-xs font-semibold transition-all ${
                             amountNum === qa
                               ? 'bg-sky-50 border-sky-200 text-sky-600'
                               : 'bg-gray-100 border-gray-200 text-gray-500 hover:bg-sky-50 hover:border-sky-200'
@@ -2097,7 +2101,7 @@ export default function Trade() {
                 {/* PROFIT */}
                 {amountNum > 0 &&
                   selectedDurationData && (
-                    <div className="mb-5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+                    <div className="mb-4 lg:mb-5 p-2.5 lg:p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
 
                       <div className="flex items-center justify-between">
 
@@ -2145,7 +2149,7 @@ export default function Trade() {
                     !amountNum ||
                     !duration
                   }
-                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-sky-300 shadow-lg shadow-sky-500/20"
+                  className="w-full flex items-center justify-center gap-2 py-3 lg:py-3.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-sky-300 shadow-lg shadow-sky-500/20"
                 >
                   {placing ? (
                     <>
