@@ -236,6 +236,9 @@ const startServer = async () => {
     const adminRoutes =
       (await import('./routes/admin.js')).default;
 
+    const webhookRoutes =
+      (await import('./routes/webhook.js')).default;
+
     app.use('/api/auth', authRoutes);
     app.use('/api/users', userRoutes);
     app.use('/api/trades', tradeRoutes);
@@ -247,6 +250,7 @@ const startServer = async () => {
     app.use('/api/prices', priceRoutes);
     app.use('/api/referrals', referralRoutes);
     app.use('/api/admin', adminRoutes);
+    app.use('/webhook', webhookRoutes);
 
     /* =====================================================
        HEALTH CHECK

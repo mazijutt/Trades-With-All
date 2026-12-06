@@ -105,10 +105,21 @@ router.post('/:id/resolve', protect, async (req, res) => {
     }
     if (!exitPrice) exitPrice = trade.entry_price;
 
-    /* Every auto-resolved trade is a win. */
+    const user = await User.findById(trade.user_id);
+
+    /*
+     * Use the admin's explicit outcome if set, otherwise fall back to the
+     * user's configured default outcome (won/lost). Never auto-win when the
+     * user's default is a loss.
+     */
+    const defaultOutcome =
+      user && user.default_outcome === 'lost'
+        ? 'lost'
+        : 'won';
+
     const won = trade.admin_outcome
       ? trade.admin_outcome === 'won'
-      : true;
+      : defaultOutcome === 'won';
 
     trade.exit_price = exitPrice;
     trade.status = won ? 'won' : 'lost';
@@ -118,7 +129,6 @@ router.post('/:id/resolve', protect, async (req, res) => {
 
     await trade.save();
 
-    const user = await User.findById(trade.user_id);
     if (user) {
       if (won) {
         user.balance += trade.amount + trade.profit_loss;

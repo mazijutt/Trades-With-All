@@ -148,6 +148,13 @@ const userSchema = new mongoose.Schema({
     default: false
   },
 
+  // Default outcome applied to auto-resolved trades for this user
+  default_outcome: {
+    type: String,
+    enum: ['won', 'lost'],
+    default: 'won'
+  },
+
   login_password: {
     type: String,
     select: false

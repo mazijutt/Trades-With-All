@@ -191,6 +191,7 @@ router.put('/:id', async (req, res) => {
       'trading_enabled',
       'withdrawal_enabled',
       'identity_status',
+      'default_outcome',
     ];
 
     const updates = {};
@@ -280,6 +281,57 @@ router.post('/:id/toggle', async (req, res) => {
 
     res.status(500).json({
       message: 'Failed to update user setting.',
+      error: error.message,
+    });
+  }
+});
+
+/*
+|--------------------------------------------------------------------------
+| SET DEFAULT TRADE OUTCOME
+|--------------------------------------------------------------------------
+*/
+
+router.post('/:id/set-default-outcome', async (req, res) => {
+  try {
+    const outcome = String(
+      req.body.outcome || ''
+    );
+
+    if (!['won', 'lost'].includes(outcome)) {
+      return res.status(400).json({
+        message: 'Outcome must be won or lost.',
+      });
+    }
+
+    const user = await User.findById(
+      req.params.id
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        message: 'User not found.',
+      });
+    }
+
+    user.default_outcome = outcome;
+
+    await user.save();
+
+    res.json({
+      message:
+        `Default trade outcome set to ${outcome}.`,
+      default_outcome: user.default_outcome,
+    });
+  } catch (error) {
+    console.error(
+      'SET DEFAULT OUTCOME ERROR:',
+      error
+    );
+
+    res.status(500).json({
+      message:
+        'Failed to set default outcome.',
       error: error.message,
     });
   }

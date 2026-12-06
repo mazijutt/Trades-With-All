@@ -351,6 +351,12 @@ function UserCard({
   const [unfreezeDialog, setUnfreezeDialog] =
     useState(false);
 
+  const [outcomeDialog, setOutcomeDialog] =
+    useState(false);
+
+  const [outcomeChoice, setOutcomeChoice] =
+    useState('won');
+
   const [balanceAmount, setBalanceAmount] =
     useState('');
 
@@ -582,6 +588,19 @@ function UserCard({
     );
   }
 
+  async function handleDefaultOutcome() {
+    await runAction(
+      () =>
+        api.post(
+          `/users/${userId}/set-default-outcome`,
+          {
+            outcome: outcomeChoice,
+          }
+        ),
+      () => setOutcomeDialog(false)
+    );
+  }
+
   return (
     <>
       <div className="bg-white rounded-xl shadow-sm border border-sky-100 p-4 space-y-3">
@@ -626,6 +645,21 @@ function UserCard({
                     WD Not Set
                   </span>
                 )}
+
+                <span
+                  className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                    u.default_outcome === 'lost'
+                      ? 'bg-red-50 text-red-600'
+                      : 'bg-emerald-50 text-emerald-600'
+                  }`}
+                >
+                  {u.default_outcome === 'lost' ? (
+                    <TrendingDown className="w-3 h-3" />
+                  ) : (
+                    <TrendingUp className="w-3 h-3" />
+                  )}
+                  Default: {u.default_outcome === 'lost' ? 'Loss' : 'Win'}
+                </span>
               </div>
 
               <p className="text-gray-400 text-xs truncate">
@@ -944,6 +978,31 @@ function UserCard({
 
           <button
             type="button"
+            onClick={() => {
+              setOutcomeChoice(
+                u.default_outcome === 'lost'
+                  ? 'lost'
+                  : 'won'
+              );
+              setOutcomeDialog(true);
+            }}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              u.default_outcome === 'lost'
+                ? 'bg-red-50 hover:bg-red-100 text-red-700'
+                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+            }`}
+          >
+            {u.default_outcome === 'lost' ? (
+              <TrendingDown className="w-4 h-4" />
+            ) : (
+              <TrendingUp className="w-4 h-4" />
+            )}
+            Default:{' '}
+            {u.default_outcome === 'lost' ? 'Loss' : 'Win'}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setLoginPasswordDialog(true)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors"
           >
@@ -1251,6 +1310,75 @@ function UserCard({
             {loading
               ? 'Setting...'
               : 'Set Withdrawal Password'}
+          </button>
+        </div>
+      </Dialog>
+
+      {/* DEFAULT TRADE OUTCOME */}
+      <Dialog
+        open={outcomeDialog}
+        onClose={() => setOutcomeDialog(false)}
+        title="Default Trade Outcome"
+      >
+        <div className="space-y-4">
+
+          <div className="bg-gray-50 border border-gray-100 rounded-xl p-4">
+            <div className="flex items-start gap-3">
+              <Activity className="w-5 h-5 text-sky-500 flex-shrink-0" />
+
+              <div>
+                <p className="text-gray-700 text-sm font-semibold">
+                  Auto-resolve default
+                </p>
+
+                <p className="text-gray-500 text-xs mt-1">
+                  When a trade finishes and no admin outcome is set, it will resolve as this result.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-2 block">
+              Default Result
+            </label>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setOutcomeChoice('won')}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                  outcomeChoice === 'won'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                    : 'bg-gray-50 border-gray-200 text-gray-400'
+                }`}
+              >
+                <TrendingUp className="w-4 h-4" />
+                Won
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setOutcomeChoice('lost')}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                  outcomeChoice === 'lost'
+                    ? 'bg-red-50 border-red-200 text-red-600'
+                    : 'bg-gray-50 border-gray-200 text-gray-400'
+                }`}
+              >
+                <TrendingDown className="w-4 h-4" />
+                Loss
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDefaultOutcome}
+            disabled={loading}
+            className="w-full py-2.5 rounded-lg text-sm font-semibold bg-sky-500 hover:bg-sky-600 text-white transition-colors disabled:opacity-50"
+          >
+            {loading ? 'Saving...' : 'Save Default Outcome'}
           </button>
         </div>
       </Dialog>
