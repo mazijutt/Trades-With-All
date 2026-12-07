@@ -8,8 +8,6 @@ import {
   ShieldCheck,
   Bell,
   LogOut,
-  Menu,
-  X,
   ChevronLeft,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -26,7 +24,6 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const [expanded, setExpanded] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const hoverTimeout = useRef(null);
   const sidebarRef = useRef(null);
@@ -45,19 +42,6 @@ export default function Layout() {
     const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, []);
-
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => { document.body.style.overflow = ''; };
-  }, [mobileOpen]);
 
   const handleMouseEnter = () => {
     clearTimeout(hoverTimeout.current);
@@ -104,11 +88,6 @@ export default function Layout() {
               Gemini Trades
             </span>
           </div>
-        )}
-        {isMobile && (
-          <button onClick={() => setMobileOpen(false)} className="text-gray-400 hover:text-gray-600 p-1">
-            <X size={20} />
-          </button>
         )}
         {!isMobile && !expanded && (
           <div className="w-8 h-8 rounded-lg bg-white border border-sky-100 flex items-center justify-center p-0.5">
@@ -216,27 +195,23 @@ export default function Layout() {
         <SidebarContent />
       </div>
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <div className="relative h-full">
-            <SidebarContent isMobile />
-          </div>
-        </div>
-      )}
-
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 flex items-center justify-between px-4 md:px-6 border-b border-sky-100 bg-white/80 backdrop-blur-sm flex-shrink-0 z-30">
           <div className="flex items-center gap-3">
-            <button onClick={() => setMobileOpen(!mobileOpen)} className="md:hidden text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-sky-50 transition-colors">
-              <Menu size={22} />
-            </button>
             <h1 className="text-lg font-semibold text-gray-800 font-heading">
               {allNavItems.find((item) => location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to)))?.label || 'Gemini Trades'}
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 md:gap-3">
+            <button
+              onClick={logout}
+              className="md:hidden p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+              aria-label="Logout"
+            >
+              <LogOut size={20} />
+            </button>
+
             <NavLink to="/dashboard/notifications" className="relative p-2 rounded-lg text-gray-400 hover:text-sky-600 hover:bg-sky-50 transition-colors">
               <Bell size={20} />
               {unreadCount > 0 && (
