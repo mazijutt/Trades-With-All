@@ -14,7 +14,7 @@ const DEFAULT_APK_URL =
 
 export default function Download() {
   const [apkUrl, setApkUrl] = useState(DEFAULT_APK_URL);
-  const [versionName, setVersionName] = useState('1.1');
+  const [versionName, setVersionName] = useState('1.2');
 
   useEffect(() => {
     let alive = true;
