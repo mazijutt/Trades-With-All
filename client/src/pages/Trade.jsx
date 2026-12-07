@@ -1100,12 +1100,12 @@ export default function Trade() {
                       !showDropdown
                     )
                   }
-                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 hover:border-sky-300 hover:bg-sky-50/50 transition-all"
+                  className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 hover:border-sky-300 hover:bg-sky-50/50 transition-all"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
 
                     <div
-                      className={`w-9 h-9 rounded-full ${selectedConfig.bg} flex items-center justify-center text-white text-sm font-bold shadow-sm`}
+                      className={`w-9 h-9 rounded-full shrink-0 ${selectedConfig.bg} flex items-center justify-center text-white text-sm font-bold shadow-sm`}
                     >
                       {selectedCrypto.slice(
                         0,
@@ -1113,46 +1113,42 @@ export default function Trade() {
                       )}
                     </div>
 
-                    <div className="text-left">
-                      <p className="text-gray-800 font-bold">
-                        {selectedCrypto}/INR
-                      </p>
+                    <div className="text-left min-w-0 flex-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <p className="text-gray-800 font-bold truncate">
+                          {selectedCrypto}/INR
+                        </p>
+                        {currentPrice > 0 && (
+                          <span
+                            className={`shrink-0 text-xs sm:text-sm font-bold tabular-nums ${
+                              isPositive
+                                ? 'text-emerald-600'
+                                : 'text-red-600'
+                            }`}
+                          >
+                            {isPositive ? '+' : ''}
+                            {typeof change24h === 'number'
+                              ? change24h.toFixed(2)
+                              : '0.00'}
+                            %
+                          </span>
+                        )}
+                      </div>
 
-                      <p className="text-gray-400 text-xs">
+                      <p className="text-gray-400 text-xs truncate">
                         {selectedConfig.label}
                       </p>
 
                       {currentPrice > 0 && (
-                        <p className="text-gray-500 text-xs font-semibold mt-0.5 tabular-nums">
+                        <p className="text-gray-700 text-sm font-semibold mt-0.5 tabular-nums break-all leading-tight">
                           {formatPrice(currentPrice)}
                         </p>
                       )}
                     </div>
-
-                    {currentPrice > 0 && (
-                      <span
-                        className={`ml-3 text-sm font-bold ${
-                          isPositive
-                            ? 'text-emerald-600'
-                            : 'text-red-600'
-                        }`}
-                      >
-                        {isPositive
-                          ? '+'
-                          : ''}
-                        {typeof change24h ===
-                        'number'
-                          ? change24h.toFixed(
-                              2
-                            )
-                          : '0.00'}
-                        %
-                      </span>
-                    )}
                   </div>
 
                   <ChevronDown
-                    className={`w-5 h-5 text-gray-400 transition-transform ${
+                    className={`w-5 h-5 text-gray-400 shrink-0 transition-transform ${
                       showDropdown
                         ? 'rotate-180'
                         : ''
@@ -1595,14 +1591,14 @@ export default function Trade() {
                             />
                           </div>
 
-                          <div className="grid grid-cols-4 gap-3">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
 
-                            <div>
+                            <div className="min-w-0">
                               <p className="text-gray-400 text-xs mb-0.5">
                                 Amount
                               </p>
 
-                              <p className="text-gray-800 text-sm font-semibold">
+                              <p className="text-gray-800 text-sm font-semibold break-words">
                                 {formatCurrency(
                                   trade.amount ||
                                     0
@@ -1610,12 +1606,12 @@ export default function Trade() {
                               </p>
                             </div>
 
-                            <div>
+                            <div className="min-w-0">
                               <p className="text-gray-400 text-xs mb-0.5">
                                 Entry
                               </p>
 
-                              <p className="text-gray-800 text-sm font-semibold">
+                              <p className="text-gray-800 text-sm font-semibold break-words leading-tight">
                                 {trade.entry_price
                                   ? formatPrice(
                                       trade.entry_price
@@ -1624,12 +1620,12 @@ export default function Trade() {
                               </p>
                             </div>
 
-                            <div>
+                            <div className="min-w-0">
                               <p className="text-gray-400 text-xs mb-0.5">
                                 Current
                               </p>
 
-                              <p className="text-gray-800 text-sm font-semibold">
+                              <p className="text-gray-800 text-sm font-semibold break-words leading-tight">
                                 {getTradeCurrentPrice(
                                   trade
                                 )
@@ -1642,7 +1638,7 @@ export default function Trade() {
                               </p>
                             </div>
 
-                            <div>
+                            <div className="min-w-0">
                               <p className="text-gray-400 text-xs mb-0.5">
                                 P/L
                               </p>
