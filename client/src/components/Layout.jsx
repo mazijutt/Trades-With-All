@@ -9,13 +9,16 @@ import {
   Bell,
   LogOut,
   ChevronLeft,
+  ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../lib/api';
+import TaskPopup from './TaskPopup';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
   { to: '/dashboard/trade', label: 'Trade', short: 'Trade', icon: ArrowLeftRight },
+  { to: '/dashboard/tasks', label: 'Daily Tasks', short: 'Tasks', icon: ClipboardList },
   { to: '/dashboard/wallet', label: 'Wallet', short: 'Wallet', icon: Wallet },
   { to: '/dashboard/profile', label: 'Profile', short: 'Profile', icon: User },
 ];
@@ -234,6 +237,9 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+
+      {/* Daily tasks popup on every app open */}
+      <TaskPopup />
 
       {/* Mobile bottom navigation (app-style) */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-sky-100 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] pb-[env(safe-area-inset-bottom)]">

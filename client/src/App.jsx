@@ -13,6 +13,7 @@ import Wallet from './pages/Wallet';
 import Profile from './pages/Profile';
 import Admin from './pages/Admin';
 import Notifications from './pages/Notifications';
+import Tasks from './pages/Tasks';
 import Download from './pages/Download';
 
 function ProtectedRoute({ children }) {
@@ -69,6 +70,7 @@ function App() {
             <Route path="/dashboard" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
               <Route index element={<Dashboard />} />
               <Route path="trade" element={<Trade />} />
+              <Route path="tasks" element={<Tasks />} />
               <Route path="wallet" element={<Wallet />} />
               <Route path="profile" element={<Profile />} />
               <Route path="admin" element={<Admin />} />

@@ -59,6 +59,10 @@ import {
   Snowflake,
   Unlock,
   RefreshCw,
+  ClipboardList,
+  Image as ImageIcon,
+  Pencil,
+  Upload,
 } from 'lucide-react';
 
 /* =========================================================
@@ -110,6 +114,7 @@ const TABS = [
   { id: 'data', label: 'Data', icon: Database },
   { id: 'wallets', label: 'Wallets', icon: WalletCards },
   { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'tasks', label: 'Tasks', icon: ClipboardList },
 ];
 
 /* =========================================================
@@ -4183,6 +4188,547 @@ function WalletsTab({
 }
 
 /* =========================================================
+   DAILY TASKS TAB
+========================================================= */
+
+const EMPTY_TASK_FORM = {
+  id: '',
+  title: '',
+  description: '',
+  image: '',
+  reward: '',
+  is_active: true,
+  sort_order: 0,
+};
+
+function compressTaskImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) {
+      reject(new Error('Sirf image file upload karein.'));
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onerror = () => reject(new Error('Image read nahi ho payi.'));
+
+    reader.onload = () => {
+      const img = new Image();
+
+      img.onerror = () => reject(new Error('Image load nahi ho payi.'));
+
+      img.onload = () => {
+        const MAX = 1000;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX || height > MAX) {
+          if (width >= height) {
+            height = Math.round((height * MAX) / width);
+            width = MAX;
+          } else {
+            width = Math.round((width * MAX) / height);
+            height = MAX;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+
+      img.src = reader.result;
+    };
+
+    reader.readAsDataURL(file);
+  });
+}
+
+function TasksTab() {
+  const [tasks, setTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(EMPTY_TASK_FORM);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+
+  const fetchTasks = useCallback(async () => {
+    try {
+      const res = await api.get('/tasks/admin');
+      setTasks(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      setError(getApiError(err, 'Tasks load nahi ho paye.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchTasks();
+  }, [fetchTasks]);
+
+  const resetForm = () => {
+    setForm(EMPTY_TASK_FORM);
+    setShowForm(false);
+  };
+
+  const startCreate = () => {
+    setMsg('');
+    setError('');
+    setForm(EMPTY_TASK_FORM);
+    setShowForm(true);
+  };
+
+  const startEdit = (task) => {
+    setMsg('');
+    setError('');
+    setForm({
+      id: getId(task),
+      title: task.title || '',
+      description: task.description || '',
+      image: task.image || '',
+      reward: task.reward || '',
+      is_active: task.is_active !== false,
+      sort_order: Number(task.sort_order) || 0,
+    });
+    setShowForm(true);
+  };
+
+  const handleImage = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setError('');
+
+    if (file.size > 8 * 1024 * 1024) {
+      setError('Image 8MB se choti honi chahiye.');
+      return;
+    }
+
+    try {
+      const image = await compressTaskImage(file);
+      setForm((prev) => ({ ...prev, image }));
+    } catch (err) {
+      setError(err.message || 'Image upload nahi ho payi.');
+    }
+  };
+
+  const handleSave = async () => {
+    setMsg('');
+    setError('');
+
+    if (!form.title.trim()) {
+      setError('Task title likhein.');
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const payload = {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        image: form.image,
+        reward: form.reward.trim(),
+        is_active: form.is_active,
+        sort_order: Number(form.sort_order) || 0,
+      };
+
+      if (form.id) {
+        await api.put(`/tasks/${form.id}`, payload);
+        setMsg('Task update ho gaya. Users ko naya task dikhega.');
+      } else {
+        await api.post('/tasks', payload);
+        setMsg('Naya task add ho gaya. Users ko show ho jayega.');
+      }
+
+      resetForm();
+      await fetchTasks();
+    } catch (err) {
+      setError(getApiError(err, 'Task save nahi ho paya.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (task) => {
+    const id = getId(task);
+
+    if (!window.confirm(`Delete task "${task.title}"?`)) {
+      return;
+    }
+
+    setBusyId(id);
+    setError('');
+    setMsg('');
+
+    try {
+      await api.delete(`/tasks/${id}`);
+      setMsg('Task delete ho gaya.');
+      if (form.id === id) resetForm();
+      await fetchTasks();
+    } catch (err) {
+      setError(getApiError(err, 'Task delete nahi ho paya.'));
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const handleToggle = async (task) => {
+    const id = getId(task);
+    setBusyId(id);
+    setError('');
+    setMsg('');
+
+    try {
+      await api.put(`/tasks/${id}`, { is_active: task.is_active === false });
+      await fetchTasks();
+    } catch (err) {
+      setError(getApiError(err, 'Task update nahi ho paya.'));
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white rounded-xl shadow-sm border border-sky-100 p-5 flex items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="w-11 h-11 rounded-xl bg-sky-50 flex items-center justify-center flex-shrink-0">
+            <ClipboardList className="w-5 h-5 text-sky-500" />
+          </div>
+
+          <div>
+            <h3 className="text-gray-900 font-semibold">Daily Tasks</h3>
+            <p className="text-gray-400 text-xs mt-1">
+              Tasks yahan se add/update karein. Active tasks sab users ko app
+              aur website par dikhte hain, aur app open par popup me show hote
+              hain.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={showForm ? resetForm : startCreate}
+          className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
+            showForm
+              ? 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+              : 'bg-sky-500 text-white hover:bg-sky-600'
+          }`}
+        >
+          {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+          {showForm ? 'Close' : 'New Task'}
+        </button>
+      </div>
+
+      {msg && (
+        <div className="flex items-start gap-3 bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+          <CheckCircle className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="text-emerald-700 text-sm font-semibold">Success</p>
+            <p className="text-emerald-600 text-xs mt-0.5">{msg}</p>
+          </div>
+          <button type="button" onClick={() => setMsg('')} className="text-emerald-500">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-xl p-4">
+          <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="text-red-700 text-sm font-semibold">Error</p>
+            <p className="text-red-600 text-xs mt-0.5">{error}</p>
+          </div>
+          <button type="button" onClick={() => setError('')} className="text-red-500">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      <div className={`grid grid-cols-1 gap-4 ${showForm ? 'lg:grid-cols-2' : ''}`}>
+        {showForm && (
+          <div className="bg-white rounded-xl shadow-sm border border-sky-100 p-5 space-y-4 h-fit">
+            <div className="flex items-center justify-between">
+              <h4 className="text-gray-900 font-semibold text-sm">
+                {form.id ? 'Edit Task' : 'Add New Task'}
+              </h4>
+              {form.id && (
+                <span className="text-[10px] uppercase tracking-wide text-sky-500 font-semibold">
+                  Editing
+                </span>
+              )}
+            </div>
+
+            <div>
+              <label className="text-gray-400 text-[10px] uppercase mb-2 block">
+                Task Title *
+              </label>
+              <input
+                type="text"
+                value={form.title}
+                onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
+                placeholder="e.g. Daily login karein"
+                className="w-full bg-white border border-sky-100 rounded-lg px-3 py-2.5 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-gray-400 text-[10px] uppercase mb-2 block">
+                Description
+              </label>
+              <textarea
+                value={form.description}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, description: e.target.value }))
+                }
+                rows={3}
+                placeholder="Task ki tafseel likhein..."
+                className="w-full bg-white border border-sky-100 rounded-lg px-3 py-2.5 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 resize-y"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-gray-400 text-[10px] uppercase mb-2 block">
+                  Reward (optional)
+                </label>
+                <input
+                  type="text"
+                  value={form.reward}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, reward: e.target.value }))
+                  }
+                  placeholder="e.g. ₹20 bonus"
+                  className="w-full bg-white border border-sky-100 rounded-lg px-3 py-2.5 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-400 text-[10px] uppercase mb-2 block">
+                  Sort Order
+                </label>
+                <input
+                  type="number"
+                  value={form.sort_order}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, sort_order: e.target.value }))
+                  }
+                  className="w-full bg-white border border-sky-100 rounded-lg px-3 py-2.5 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-gray-400 text-[10px] uppercase mb-2 block">
+                Task Image (optional)
+              </label>
+
+              {form.image ? (
+                <div className="relative rounded-xl overflow-hidden border border-sky-100 bg-sky-50">
+                  <img
+                    src={form.image}
+                    alt="Task preview"
+                    className="w-full max-h-48 object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, image: '' }))}
+                    className="absolute top-2 right-2 p-1.5 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors"
+                    aria-label="Remove image"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center gap-2 w-full py-6 rounded-xl border-2 border-dashed border-sky-200 bg-sky-50/50 text-sky-500 cursor-pointer hover:bg-sky-50 transition-colors">
+                  <ImageIcon className="w-6 h-6" />
+                  <span className="text-xs font-semibold flex items-center gap-1.5">
+                    <Upload className="w-3.5 h-3.5" />
+                    Image upload karein
+                  </span>
+                  <span className="text-[10px] text-gray-400">
+                    JPG / PNG, max 8MB (auto compress)
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImage}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={form.is_active}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, is_active: e.target.checked }))
+                }
+                className="w-4 h-4 accent-sky-500"
+              />
+              <span className="text-sm text-gray-600">
+                Active (users ko dikhega)
+              </span>
+            </label>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={saving}
+                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-sm font-semibold transition-colors disabled:opacity-60"
+              >
+                {saving ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Check className="w-4 h-4" />
+                )}
+                {form.id ? 'Update Task' : 'Save Task'}
+              </button>
+
+              <button
+                type="button"
+                onClick={resetForm}
+                className="px-4 py-2.5 rounded-lg border border-sky-100 bg-white text-gray-500 text-sm font-semibold hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-3">
+          {loading ? (
+            <div className="flex justify-center py-16 bg-white rounded-xl border border-sky-100">
+              <Loader2 className="w-6 h-6 text-sky-500 animate-spin" />
+            </div>
+          ) : tasks.length === 0 ? (
+            <div className="text-center py-16 bg-white rounded-xl border border-sky-100">
+              <ClipboardList className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+              <p className="text-gray-400 text-sm">Abhi koi task nahi hai</p>
+              <p className="text-gray-300 text-xs mt-1">
+                "New Task" se pehla task add karein
+              </p>
+            </div>
+          ) : (
+            tasks.map((task) => {
+              const id = getId(task);
+              const active = task.is_active !== false;
+
+              return (
+                <div
+                  key={id}
+                  className="bg-white rounded-xl border border-sky-100 shadow-sm p-3 flex items-start gap-3"
+                >
+                  {task.image ? (
+                    <img
+                      src={task.image}
+                      alt={task.title}
+                      className="w-16 h-16 rounded-lg object-cover flex-shrink-0 bg-sky-50"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-lg bg-sky-50 flex items-center justify-center flex-shrink-0">
+                      <ClipboardList className="w-6 h-6 text-sky-300" />
+                    </div>
+                  )}
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-gray-900 truncate">
+                        {task.title}
+                      </p>
+
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                          active
+                            ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                            : 'bg-gray-100 text-gray-400 border border-gray-200'
+                        }`}
+                      >
+                        {active ? 'Active' : 'Hidden'}
+                      </span>
+                    </div>
+
+                    {task.description && (
+                      <p className="text-xs text-gray-400 mt-1 line-clamp-2 whitespace-pre-line">
+                        {task.description}
+                      </p>
+                    )}
+
+                    <div className="flex items-center flex-wrap gap-2 mt-2">
+                      {task.reward && (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                          {task.reward}
+                        </span>
+                      )}
+
+                      <span className="text-[10px] text-gray-400">
+                        Order: {Number(task.sort_order) || 0}
+                      </span>
+
+                      <div className="flex items-center gap-1 ml-auto">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(task)}
+                          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-sky-600 bg-sky-50 hover:bg-sky-100 text-[11px] font-semibold transition-colors"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleToggle(task)}
+                          disabled={busyId === id}
+                          className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                            active
+                              ? 'text-gray-500 bg-gray-100 hover:bg-gray-200'
+                              : 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100'
+                          }`}
+                        >
+                          {active ? 'Hide' : 'Show'}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(task)}
+                          disabled={busyId === id}
+                          className="p-1.5 rounded-lg text-red-500 bg-red-50 hover:bg-red-100 transition-colors disabled:opacity-50"
+                          aria-label="Delete task"
+                        >
+                          {busyId === id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
    ADMIN PAGE
 ========================================================= */
 
@@ -4462,7 +5008,7 @@ export default function Admin() {
             </div>
 
             {/* TABS */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 bg-white p-1.5 rounded-xl shadow-sm border border-sky-100">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 bg-white p-1.5 rounded-xl shadow-sm border border-sky-100">
               {TABS.map((tab) => {
                 const TabIcon =
                   tab.icon;
@@ -4580,6 +5126,11 @@ export default function Admin() {
                 <NotificationsTab
                   users={safeUsers}
                 />
+              )}
+
+              {/* DAILY TASKS */}
+              {activeTab === 'tasks' && (
+                <TasksTab />
               )}
             </div>
           </>

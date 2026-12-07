@@ -8,11 +8,11 @@ const DEFAULT_APK_URL =
   'https://trades-with-all-1.onrender.com/downloads/GeminiTrades.apk';
 
 const DEFAULTS = {
-  app_version_code: 5,
-  app_version_name: '1.4',
+  app_version_code: 6,
+  app_version_name: '1.5',
   app_apk_url: DEFAULT_APK_URL,
   app_update_message:
-    'Naya version (v1.4) - mobile side menu removed aur behtar navigation. Please update karein.',
+    'Naya version (v1.5) - Daily Tasks page, task popup aur admin task images. Please update karein.',
   app_force_update: false,
 };
 
