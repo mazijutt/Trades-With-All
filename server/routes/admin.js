@@ -3,6 +3,7 @@ import User from '../models/User.js';
 import Trade from '../models/Trade.js';
 import Transaction from '../models/Transaction.js';
 import Notification from '../models/Notification.js';
+import AppInstall from '../models/AppInstall.js';
 import { protect, adminOnly } from '../middleware/auth.js';
 import { formatInrFromUsd } from '../utils/currency.js';
 
@@ -18,6 +19,18 @@ router.get('/stats', protect, adminOnly, async (req, res) => {
       Trade.find({}),
       Transaction.find({}),
     ]);
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+    const [appInstallsTotal, appInstallsToday, appInstallsWeek] =
+      await Promise.all([
+        AppInstall.countDocuments({}),
+        AppInstall.countDocuments({ last_seen: { $gte: startOfToday } }),
+        AppInstall.countDocuments({ last_seen: { $gte: weekAgo } }),
+      ]);
 
     const approvedDeposits = transactions.filter(
       t => t.type === 'deposit' && t.status === 'approved'
@@ -58,6 +71,11 @@ router.get('/stats', protect, adminOnly, async (req, res) => {
       totalRevenue: totalDeposits - totalWithdrawals,
       pendingTransactions: pendingTransactions.length,
       pendingVerifications: pendingVerifications.length,
+      appInstalls: {
+        total: appInstallsTotal,
+        activeToday: appInstallsToday,
+        activeWeek: appInstallsWeek,
+      },
     });
   } catch (error) {
     res.status(500).json({

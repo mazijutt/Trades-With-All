@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { CurrencyProvider } from './contexts/CurrencyContext';
 import Layout from './components/Layout';
 import SupportButton from './components/SupportButton';
 import UpdatePrompt from './components/UpdatePrompt';
+import { trackAppInstall } from './lib/appInstall';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -56,6 +58,10 @@ function LandingRoute() {
 }
 
 function App() {
+  useEffect(() => {
+    trackAppInstall();
+  }, []);
+
   return (
     <BrowserRouter>
       <AuthProvider>

@@ -64,6 +64,7 @@ import {
   Image as ImageIcon,
   Pencil,
   Upload,
+  Smartphone,
 } from 'lucide-react';
 
 /* =========================================================
@@ -5081,6 +5082,19 @@ export default function Admin() {
     stats?.totalWithdrawals ??
     0;
 
+  const appInstalls = stats?.appInstalls || {};
+
+  const appInstallsTotal =
+    appInstalls.total ??
+    stats?.app_installs ??
+    0;
+
+  const appInstallsToday =
+    appInstalls.activeToday ?? 0;
+
+  const appInstallsWeek =
+    appInstalls.activeWeek ?? 0;
+
   return (
     <div className="min-h-screen bg-gray-50 relative overflow-hidden">
 
@@ -5127,7 +5141,7 @@ export default function Admin() {
         ) : (
           <>
             {/* STATS */}
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
 
               <StatCard
                 icon={Users}
@@ -5173,6 +5187,14 @@ export default function Admin() {
                   num(totalWithdrawals)
                 )}
                 color="cyan"
+              />
+
+              <StatCard
+                icon={Smartphone}
+                label="App Installs"
+                value={appInstallsTotal}
+                color="sky"
+                sub={`${appInstallsToday} active today · ${appInstallsWeek} this week`}
               />
             </div>
 
