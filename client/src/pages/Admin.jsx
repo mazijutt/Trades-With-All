@@ -244,10 +244,10 @@ function AmountDialog({
   const [error, setError] = useState('');
 
   async function handleSubmit() {
-    const value = parseFloat(amount);
+    const value = Math.round(Number(amount));
 
     if (!value || value <= 0) {
-      setError('Please enter a valid amount.');
+      setError('Please enter a valid whole amount.');
       return;
     }
 
@@ -255,7 +255,7 @@ function AmountDialog({
     setError('');
 
     try {
-      /* Form is in INR; totals are stored in USDT. */
+      /* Form is in INR (whole rupees); totals are stored in USDT. */
       await onSubmit(inrToUsd(value));
     } catch (err) {
       console.error(err);
@@ -282,14 +282,14 @@ function AmountDialog({
 
             <input
               type="number"
-              min="0"
-              step="0.01"
+              min="1"
+              step="1"
               value={amount}
               onChange={(e) => {
                 setAmount(e.target.value);
                 setError('');
               }}
-              placeholder="0.00"
+              placeholder="0"
               className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2.5 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
             />
           </div>
@@ -427,16 +427,16 @@ function UserCard({
   }
 
   async function handleBalance() {
-    const amountInr = parseFloat(balanceAmount);
+    const amountInr = Math.round(Number(balanceAmount));
 
     if (!amountInr || amountInr <= 0) {
-      alert('Enter a valid amount.');
+      alert('Enter a valid whole amount.');
       return;
     }
 
     if (
       balanceAction === 'deduct' &&
-      amountInr > usdToInr(availableBalance)
+      amountInr > Math.round(usdToInr(availableBalance))
     ) {
       alert(
         `Available balance is only ${formatCurrency(
@@ -463,14 +463,14 @@ function UserCard({
   }
 
   async function handleFreeze() {
-    const amountInr = parseFloat(freezeAmount);
+    const amountInr = Math.round(Number(freezeAmount));
 
     if (!amountInr || amountInr <= 0) {
-      alert('Enter a valid freeze amount.');
+      alert('Enter a valid whole freeze amount.');
       return;
     }
 
-    if (amountInr > usdToInr(availableBalance)) {
+    if (amountInr > Math.round(usdToInr(availableBalance))) {
       alert(
         `You can freeze maximum ${formatCurrency(
           availableBalance
@@ -493,14 +493,14 @@ function UserCard({
   }
 
   async function handleUnfreeze() {
-    const amountInr = parseFloat(unfreezeAmount);
+    const amountInr = Math.round(Number(unfreezeAmount));
 
     if (!amountInr || amountInr <= 0) {
-      alert('Enter a valid unfreeze amount.');
+      alert('Enter a valid whole unfreeze amount.');
       return;
     }
 
-    if (amountInr > usdToInr(frozenBalance)) {
+    if (amountInr > Math.round(usdToInr(frozenBalance))) {
       alert(
         `Frozen balance is only ${formatCurrency(
           frozenBalance

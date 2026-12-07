@@ -111,11 +111,12 @@ export default function WalletPage() {
     setDepositLoading(true)
     try {
       const isBank = depositMethod === 'bank'
+      const inrWhole = Math.round(Number(depositAmount) || 0)
       await api.post('/transactions', {
         type: 'deposit',
         method: isBank ? 'Bank Transfer' : selectedCurrency,
-        amount: isBank ? undefined : inrToUsd(parseFloat(depositAmount)),
-        amount_inr: isBank ? parseFloat(depositAmount) : undefined,
+        amount: isBank ? undefined : inrToUsd(inrWhole),
+        amount_inr: isBank ? inrWhole : undefined,
         tx_hash: depositTxHash || undefined,
       })
       setDepositAmount('')
@@ -133,17 +134,18 @@ export default function WalletPage() {
     e.preventDefault()
     setWithdrawLoading(true)
     try {
+      const inrWhole = Math.round(Number(withdrawAmount) || 0)
       if (withdrawMethod === 'bank') {
         await api.post('/transactions', {
           type: 'withdrawal',
           method: 'Bank Transfer',
-          amount_inr: parseFloat(withdrawAmount),
+          amount_inr: inrWhole,
         })
       } else {
         await api.post('/transactions', {
           type: 'withdrawal',
           method: selectedCurrency,
-          amount: inrToUsd(parseFloat(withdrawAmount)),
+          amount: inrToUsd(inrWhole),
           wallet_address: withdrawAddress,
         })
       }
@@ -197,9 +199,9 @@ export default function WalletPage() {
     return false
   })
   const maxWithdraw = Math.min(balance, parseFloat(withdrawAmount) || 0) > balance ? balance : parseFloat(withdrawAmount) || 0
-  const maxInr = Math.round((balance * inrRate) * 100) / 100
-  const withdrawInr = parseFloat(withdrawAmount) || 0
-  const depositInr = parseFloat(depositAmount) || 0
+  const maxInr = Math.round(balance * inrRate)
+  const withdrawInr = Math.round(Number(withdrawAmount) || 0)
+  const depositInr = Math.round(Number(depositAmount) || 0)
   const bankInfoSaved = !!(user?.bank_name && user?.bank_account_holder && user?.bank_account_number)
 
   if (loading) {
@@ -382,7 +384,7 @@ export default function WalletPage() {
               <p className="text-xs text-gray-400">
                 Rate: ₹{inrRate} = 1 USDT · You will receive{' '}
                 <span className="text-gray-800 font-medium">
-                  ~{(parseFloat(depositAmount) || 0) / inrRate} USDT
+                  ~{(depositInr / inrRate).toFixed(2)} USDT
                 </span>
               </p>
             </div>

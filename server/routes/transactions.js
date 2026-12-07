@@ -35,12 +35,17 @@ router.post('/', protect, async (req, res) => {
       const setting = await Setting.findOne({ key: 'inr_rate' });
       const rate = setting && setting.value ? Number(setting.value) : 85;
       finalAmount = finalInr / rate;
-      if (!finalMethod || finalMethod === 'USDT_TRC20') {
+      if (!finalMethod) {
         finalMethod = 'Bank Transfer';
       }
     } else {
       // Normalize crypto amounts to a sane precision.
       finalAmount = Math.round(finalAmount * 100000000) / 100000000;
+      if (finalAmount > 0) {
+        const setting = await Setting.findOne({ key: 'inr_rate' });
+        const rate = setting && setting.value ? Number(setting.value) : 85;
+        finalInr = Math.round(finalAmount * rate);
+      }
     }
 
     if (type === 'withdrawal') {
