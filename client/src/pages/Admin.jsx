@@ -10,6 +10,7 @@ import {
   inrToUsd,
   usdToInr,
 } from '../lib/utils';
+import { compressImage } from '../lib/image';
 
 import {
   ShieldCheck,
@@ -4201,68 +4202,31 @@ const EMPTY_TASK_FORM = {
   sort_order: 0,
 };
 
-function compressTaskImage(file) {
-  return new Promise((resolve, reject) => {
-    if (!file.type.startsWith('image/')) {
-      reject(new Error('Sirf image file upload karein.'));
-      return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onerror = () => reject(new Error('Image read nahi ho payi.'));
-
-    reader.onload = () => {
-      const img = new Image();
-
-      img.onerror = () => reject(new Error('Image load nahi ho payi.'));
-
-      img.onload = () => {
-        const MAX = 1000;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > MAX || height > MAX) {
-          if (width >= height) {
-            height = Math.round((height * MAX) / width);
-            width = MAX;
-          } else {
-            width = Math.round((width * MAX) / height);
-            height = MAX;
-          }
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
-      };
-
-      img.src = reader.result;
-    };
-
-    reader.readAsDataURL(file);
-  });
-}
-
 function TasksTab() {
   const [tasks, setTasks] = useState([]);
+  const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState('');
+  const [reviewingId, setReviewingId] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [expandedTask, setExpandedTask] = useState('');
+  const [previewImage, setPreviewImage] = useState('');
   const [form, setForm] = useState(EMPTY_TASK_FORM);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
   const fetchTasks = useCallback(async () => {
     try {
-      const res = await api.get('/tasks/admin');
-      setTasks(Array.isArray(res.data) ? res.data : []);
+      const [tasksRes, submissionsRes] = await Promise.all([
+        api.get('/tasks/admin'),
+        api.get('/tasks/admin/submissions'),
+      ]);
+
+      setTasks(Array.isArray(tasksRes.data) ? tasksRes.data : []);
+      setSubmissions(
+        Array.isArray(submissionsRes.data) ? submissionsRes.data : []
+      );
     } catch (err) {
       setError(getApiError(err, 'Tasks load nahi ho paye.'));
     } finally {
@@ -4314,7 +4278,7 @@ function TasksTab() {
     }
 
     try {
-      const image = await compressTaskImage(file);
+      const image = await compressImage(file);
       setForm((prev) => ({ ...prev, image }));
     } catch (err) {
       setError(err.message || 'Image upload nahi ho payi.');
@@ -4398,6 +4362,29 @@ function TasksTab() {
     }
   };
 
+  const handleReview = async (submission, status) => {
+    const id = getId(submission);
+    setReviewingId(id);
+    setError('');
+    setMsg('');
+
+    try {
+      await api.put(`/tasks/submissions/${id}/status`, { status });
+      setSubmissions((prev) =>
+        prev.map((item) => (getId(item) === id ? { ...item, status } : item))
+      );
+      setMsg(
+        status === 'approved'
+          ? 'Submission approve ho gayi.'
+          : 'Submission reject ho gayi.'
+      );
+    } catch (err) {
+      setError(getApiError(err, 'Submission update nahi ho payi.'));
+    } finally {
+      setReviewingId('');
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="bg-white rounded-xl shadow-sm border border-sky-100 p-5 flex items-start justify-between gap-3">
@@ -4411,7 +4398,8 @@ function TasksTab() {
             <p className="text-gray-400 text-xs mt-1">
               Tasks yahan se add/update karein. Active tasks sab users ko app
               aur website par dikhte hain, aur app open par popup me show hote
-              hain.
+              hain. Users screenshot ke saath task complete karke bhejte hain —
+              unki submissions neeche dekh sakte hain.
             </p>
           </div>
         </div>
@@ -4628,102 +4616,283 @@ function TasksTab() {
               const id = getId(task);
               const active = task.is_active !== false;
 
+              const taskSubs = submissions.filter((sub) => {
+                const subTaskId =
+                  typeof sub.task_id === 'object'
+                    ? sub.task_id?._id
+                    : sub.task_id;
+
+                return String(subTaskId || '') === String(id);
+              });
+
+              const pendingCount = taskSubs.filter(
+                (sub) => sub.status === 'pending'
+              ).length;
+
+              const isExpanded = expandedTask === id;
+
               return (
                 <div
                   key={id}
-                  className="bg-white rounded-xl border border-sky-100 shadow-sm p-3 flex items-start gap-3"
+                  className="bg-white rounded-xl border border-sky-100 shadow-sm overflow-hidden"
                 >
-                  {task.image ? (
-                    <img
-                      src={task.image}
-                      alt={task.title}
-                      className="w-16 h-16 rounded-lg object-cover flex-shrink-0 bg-sky-50"
-                    />
-                  ) : (
-                    <div className="w-16 h-16 rounded-lg bg-sky-50 flex items-center justify-center flex-shrink-0">
-                      <ClipboardList className="w-6 h-6 text-sky-300" />
-                    </div>
-                  )}
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold text-gray-900 truncate">
-                        {task.title}
-                      </p>
-
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
-                          active
-                            ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
-                            : 'bg-gray-100 text-gray-400 border border-gray-200'
-                        }`}
-                      >
-                        {active ? 'Active' : 'Hidden'}
-                      </span>
-                    </div>
-
-                    {task.description && (
-                      <p className="text-xs text-gray-400 mt-1 line-clamp-2 whitespace-pre-line">
-                        {task.description}
-                      </p>
+                  <div className="p-3 flex items-start gap-3">
+                    {task.image ? (
+                      <img
+                        src={task.image}
+                        alt={task.title}
+                        className="w-16 h-16 rounded-lg object-cover flex-shrink-0 bg-sky-50"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-lg bg-sky-50 flex items-center justify-center flex-shrink-0">
+                        <ClipboardList className="w-6 h-6 text-sky-300" />
+                      </div>
                     )}
 
-                    <div className="flex items-center flex-wrap gap-2 mt-2">
-                      {task.reward && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
-                          {task.reward}
-                        </span>
-                      )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold text-gray-900 truncate">
+                          {task.title}
+                        </p>
 
-                      <span className="text-[10px] text-gray-400">
-                        Order: {Number(task.sort_order) || 0}
-                      </span>
-
-                      <div className="flex items-center gap-1 ml-auto">
-                        <button
-                          type="button"
-                          onClick={() => startEdit(task)}
-                          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-sky-600 bg-sky-50 hover:bg-sky-100 text-[11px] font-semibold transition-colors"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          Edit
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToggle(task)}
-                          disabled={busyId === id}
-                          className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
                             active
-                              ? 'text-gray-500 bg-gray-100 hover:bg-gray-200'
-                              : 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100'
+                              ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                              : 'bg-gray-100 text-gray-400 border border-gray-200'
                           }`}
                         >
-                          {active ? 'Hide' : 'Show'}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(task)}
-                          disabled={busyId === id}
-                          className="p-1.5 rounded-lg text-red-500 bg-red-50 hover:bg-red-100 transition-colors disabled:opacity-50"
-                          aria-label="Delete task"
-                        >
-                          {busyId === id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Trash2 className="w-3.5 h-3.5" />
-                          )}
-                        </button>
+                          {active ? 'Active' : 'Hidden'}
+                        </span>
                       </div>
+
+                      {task.description && (
+                        <p className="text-xs text-gray-400 mt-1 line-clamp-2 whitespace-pre-line">
+                          {task.description}
+                        </p>
+                      )}
+
+                      <div className="flex items-center flex-wrap gap-2 mt-2">
+                        {task.reward && (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                            {task.reward}
+                          </span>
+                        )}
+
+                        <span className="text-[10px] text-gray-400">
+                          Order: {Number(task.sort_order) || 0}
+                        </span>
+
+                        <div className="flex items-center gap-1 ml-auto">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(task)}
+                            className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-sky-600 bg-sky-50 hover:bg-sky-100 text-[11px] font-semibold transition-colors"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            Edit
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggle(task)}
+                            disabled={busyId === id}
+                            className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                              active
+                                ? 'text-gray-500 bg-gray-100 hover:bg-gray-200'
+                                : 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100'
+                            }`}
+                          >
+                            {active ? 'Hide' : 'Show'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(task)}
+                            disabled={busyId === id}
+                            className="p-1.5 rounded-lg text-red-500 bg-red-50 hover:bg-red-100 transition-colors disabled:opacity-50"
+                            aria-label="Delete task"
+                          >
+                            {busyId === id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setExpandedTask(isExpanded ? '' : id)}
+                        className="mt-2 w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-gray-50 hover:bg-gray-100 text-gray-500 text-[11px] font-semibold transition-colors"
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        Submissions ({taskSubs.length})
+
+                        {pendingCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">
+                            {pendingCount} pending
+                          </span>
+                        )}
+
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 ml-auto transition-transform ${
+                            isExpanded ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
                     </div>
                   </div>
+
+                  {isExpanded && (
+                    <div className="border-t border-sky-100 bg-sky-50/30 p-3 space-y-2">
+                      {taskSubs.length === 0 ? (
+                        <div className="text-center py-6">
+                          <Users className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                          <p className="text-xs text-gray-400">
+                            Abhi koi submission nahi aayi
+                          </p>
+                        </div>
+                      ) : (
+                        taskSubs.map((sub) => {
+                          const subId = getId(sub);
+                          const user = sub.user_id || {};
+                          const name =
+                            user.full_name || sub.user_name || 'User';
+                          const email = user.email || sub.user_email || '';
+                          const mobile = user.mobile || sub.user_mobile || '';
+                          const status = sub.status || 'pending';
+                          const isReviewing = reviewingId === subId;
+
+                          return (
+                            <div
+                              key={subId}
+                              className="flex items-start gap-2 rounded-lg border border-sky-100 bg-white p-2"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setPreviewImage(sub.image)}
+                                className="w-14 h-14 rounded-lg overflow-hidden bg-sky-50 flex-shrink-0 border border-sky-100"
+                                aria-label="View screenshot"
+                              >
+                                <img
+                                  src={sub.image}
+                                  alt={`${name} screenshot`}
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-xs font-semibold text-gray-900 truncate">
+                                    {name}
+                                  </p>
+
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                                      status === 'approved'
+                                        ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                                        : status === 'rejected'
+                                        ? 'bg-red-50 text-red-600 border border-red-200'
+                                        : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                    }`}
+                                  >
+                                    {status === 'approved'
+                                      ? 'Approved'
+                                      : status === 'rejected'
+                                      ? 'Rejected'
+                                      : 'Pending'}
+                                  </span>
+                                </div>
+
+                                <p className="text-[10px] text-gray-400 truncate">
+                                  {email}
+                                  {mobile ? ` • ${mobile}` : ''}
+                                </p>
+
+                                <p className="text-[10px] text-gray-400">
+                                  {sub.createdAt
+                                    ? new Date(sub.createdAt).toLocaleString(
+                                        'en-IN',
+                                        {
+                                          day: '2-digit',
+                                          month: 'short',
+                                          year: 'numeric',
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                        }
+                                      )
+                                    : ''}
+                                </p>
+
+                                {sub.note && (
+                                  <p className="text-[11px] text-gray-500 mt-1 whitespace-pre-line">
+                                    {sub.note}
+                                  </p>
+                                )}
+
+                                <div className="flex items-center gap-1 mt-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleReview(sub, 'approved')}
+                                    disabled={isReviewing || status === 'approved'}
+                                    className="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 text-[10px] font-bold transition-colors disabled:opacity-50"
+                                  >
+                                    {isReviewing ? (
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                    ) : (
+                                      <Check className="w-3 h-3" />
+                                    )}
+                                    Approve
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => handleReview(sub, 'rejected')}
+                                    disabled={isReviewing || status === 'rejected'}
+                                    className="flex items-center gap-1 px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[10px] font-bold transition-colors disabled:opacity-50"
+                                  >
+                                    <X className="w-3 h-3" />
+                                    Reject
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })
           )}
         </div>
       </div>
+
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPreviewImage('')}
+        >
+          <img
+            src={previewImage}
+            alt="Submission screenshot"
+            className="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+
+          <button
+            type="button"
+            onClick={() => setPreviewImage('')}
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
+            aria-label="Close screenshot"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
