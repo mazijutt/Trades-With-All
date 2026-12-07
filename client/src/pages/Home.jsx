@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Menu,
   X,
+  Smartphone,
   Send,
 } from 'lucide-react';
 import api from '../lib/api';
@@ -135,6 +136,10 @@ export default function Home() {
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
+            <Link to="/download" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-sky-600 bg-sky-50 hover:bg-sky-100 transition-colors">
+              <Smartphone className="w-4 h-4" />
+              Android App
+            </Link>
             <Link to="/login" className="px-4 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:text-sky-600 hover:bg-sky-50 transition-colors">
               Log In
             </Link>
@@ -156,6 +161,10 @@ export default function Home() {
               </a>
             ))}
             <div className="flex gap-3 pt-2 border-t border-sky-100">
+              <Link to="/download" onClick={() => setMenuOpen(false)} className="flex-1 flex items-center justify-center gap-1.5 text-center px-4 py-2.5 rounded-lg text-sm font-semibold text-sky-600 bg-sky-50 hover:bg-sky-100 transition-colors">
+                <Smartphone className="w-4 h-4" />
+                App
+              </Link>
               <Link to="/login" className="flex-1 text-center px-4 py-2.5 rounded-lg text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors">
                 Log In
               </Link>

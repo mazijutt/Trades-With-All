@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 
@@ -11,6 +13,8 @@ import Notification from './models/Notification.js';
 import { formatInrFromUsd } from './utils/currency.js';
 
 dotenv.config();
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 const server = createServer(app);
@@ -24,6 +28,12 @@ const io = new Server(server, {
 
 app.use(cors());
 app.use(express.json());
+
+/* APK downloads for in-app updates */
+app.use(
+  '/downloads',
+  express.static(path.join(__dirname, 'public', 'downloads'))
+);
 
 /* =========================================================
    BASIC TEST ROUTE
@@ -239,6 +249,9 @@ const startServer = async () => {
     const webhookRoutes =
       (await import('./routes/webhook.js')).default;
 
+    const appRoutes =
+      (await import('./routes/app.js')).default;
+
     app.use('/api/auth', authRoutes);
     app.use('/api/users', userRoutes);
     app.use('/api/trades', tradeRoutes);
@@ -250,6 +263,7 @@ const startServer = async () => {
     app.use('/api/prices', priceRoutes);
     app.use('/api/referrals', referralRoutes);
     app.use('/api/admin', adminRoutes);
+    app.use('/api/app', appRoutes);
     app.use('/webhook', webhookRoutes);
 
     /* =====================================================
