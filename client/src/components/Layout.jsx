@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import api from '../lib/api';
 import TaskPopup from './TaskPopup';
+import PullToRefresh from './PullToRefresh';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
@@ -28,8 +29,14 @@ export default function Layout() {
   const location = useLocation();
   const [expanded, setExpanded] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
   const hoverTimeout = useRef(null);
   const sidebarRef = useRef(null);
+  const mainRef = useRef(null);
+
+  const handleRefresh = useCallback(() => {
+    setRefreshKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
     const fetchNotifications = async () => {
@@ -44,7 +51,7 @@ export default function Layout() {
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [refreshKey]);
 
   const handleMouseEnter = () => {
     clearTimeout(hoverTimeout.current);
@@ -233,10 +240,17 @@ export default function Layout() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 pb-28 md:p-6 md:pb-6">
-          <Outlet />
+        <main
+          ref={mainRef}
+          className="flex-1 overflow-y-auto overscroll-contain p-4 pb-28 md:p-6 md:pb-6"
+        >
+          <div key={refreshKey}>
+            <Outlet />
+          </div>
         </main>
       </div>
+
+      <PullToRefresh scrollRef={mainRef} onRefresh={handleRefresh} />
 
       {/* Daily tasks popup on every app open */}
       <TaskPopup />

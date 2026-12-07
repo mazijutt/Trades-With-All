@@ -10,11 +10,11 @@ const DEFAULT_APK_URL =
   'https://trades-with-all-1.onrender.com/downloads/GeminiTrades.apk';
 
 const DEFAULTS = {
-  app_version_code: 9,
-  app_version_name: '1.8',
+  app_version_code: 10,
+  app_version_name: '1.9',
   app_apk_url: DEFAULT_APK_URL,
   app_update_message:
-    'New version (v1.8) is available - app install tracking and improvements. Please update.',
+    'New version (v1.9) is available - pull down to refresh the app. Please update.',
   app_force_update: false,
 };
 
