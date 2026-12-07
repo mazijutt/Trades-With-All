@@ -16,10 +16,10 @@ import { useAuth } from '../contexts/AuthContext';
 import api from '../lib/api';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/dashboard/trade', label: 'Trade', icon: ArrowLeftRight },
-  { to: '/dashboard/wallet', label: 'Wallet', icon: Wallet },
-  { to: '/dashboard/profile', label: 'Profile', icon: User },
+  { to: '/dashboard', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
+  { to: '/dashboard/trade', label: 'Trade', short: 'Trade', icon: ArrowLeftRight },
+  { to: '/dashboard/wallet', label: 'Wallet', short: 'Wallet', icon: Wallet },
+  { to: '/dashboard/profile', label: 'Profile', short: 'Profile', icon: User },
 ];
 
 export default function Layout() {
@@ -77,7 +77,7 @@ export default function Layout() {
   const allNavItems = [
     ...NAV_ITEMS,
     ...(user?.role === 'admin'
-      ? [{ to: '/dashboard/admin', label: 'Admin Panel', icon: ShieldCheck }]
+      ? [{ to: '/dashboard/admin', label: 'Admin Panel', short: 'Admin', icon: ShieldCheck }]
       : []),
   ];
 
@@ -255,10 +255,47 @@ export default function Layout() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
+        <main className="flex-1 overflow-y-auto p-4 pb-28 md:p-6 md:pb-6">
           <Outlet />
         </main>
       </div>
+
+      {/* Mobile bottom navigation (app-style) */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-sky-100 shadow-[0_-2px_10px_rgba(0,0,0,0.05)] pb-[env(safe-area-inset-bottom)]">
+        <div className="flex items-stretch justify-around">
+          {allNavItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/dashboard'}
+                className={({ isActive }) => `
+                  relative flex flex-col items-center justify-center gap-0.5 flex-1 min-w-0 py-2 transition-colors
+                  ${isActive ? 'text-sky-600' : 'text-gray-400'}
+                `}
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon
+                      size={21}
+                      className={isActive ? 'text-sky-500' : 'text-gray-400'}
+                    />
+                    <span className="text-[10px] font-semibold truncate max-w-full px-1">
+                      {item.short || item.label}
+                    </span>
+                    <span
+                      className={`absolute top-0 h-[3px] w-8 rounded-b-full ${
+                        isActive ? 'bg-sky-500' : 'bg-transparent'
+                      }`}
+                    />
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

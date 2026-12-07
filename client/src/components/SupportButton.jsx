@@ -23,7 +23,7 @@ export default function SupportButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with support on Telegram"
-      className="fixed bottom-6 right-6 z-50 group flex items-center gap-2"
+      className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 group flex items-center gap-2"
     >
       <span className="hidden sm:block text-xs font-semibold bg-white text-sky-600 border border-sky-200 shadow-md rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity">
         Chat with Support
