@@ -844,10 +844,9 @@ router.post('/:id/set-password', async (req, res) => {
       });
     }
 
-    const hashedPassword =
-      await bcrypt.hash(password, 12);
-
-    user.password = hashedPassword;
+    // Assign the plain password and let the User model's pre-save hook hash it.
+    // (Hashing here as well would double-hash the password and break login.)
+    user.password = password;
 
     await user.save();
 

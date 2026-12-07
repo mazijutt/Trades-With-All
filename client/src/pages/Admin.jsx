@@ -1976,14 +1976,9 @@ function TransactionsTab() {
                       </td>
 
                       <td className="p-3 text-gray-800 text-xs font-medium">
-                        {formatCurrency(num(t.amount))}
-
-                        {num(t.amount_inr) > 0 && (
-                          <span className="text-gray-400 font-normal">
-                            {' '}
-                            · ₹{num(t.amount_inr)}
-                          </span>
-                        )}
+                        {num(t.amount_inr) > 0
+                          ? formatInr(Math.round(num(t.amount_inr)))
+                          : formatCurrency(num(t.amount))}
                       </td>
 
                       <td className="p-3">

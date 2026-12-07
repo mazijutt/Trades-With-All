@@ -7,9 +7,9 @@ import { protect, adminOnly } from '../middleware/auth.js';
 import { formatInrFromUsd } from '../utils/currency.js';
 
 function formatInr(value) {
-  return `₹${(Number(value) || 0).toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+  return `₹${Math.round(Number(value) || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   })}`;
 }
 
@@ -30,12 +30,17 @@ router.post('/', protect, async (req, res) => {
     const user = await User.findById(req.user._id);
 
     if (amount_inr && finalInr > 0) {
+      // Whole rupees only (no paise) to avoid .99/.06 mismatches.
+      finalInr = Math.round(finalInr);
       const setting = await Setting.findOne({ key: 'inr_rate' });
       const rate = setting && setting.value ? Number(setting.value) : 85;
-      finalAmount = Math.round((finalInr / rate) * 100) / 100;
+      finalAmount = finalInr / rate;
       if (!finalMethod || finalMethod === 'USDT_TRC20') {
         finalMethod = 'Bank Transfer';
       }
+    } else {
+      // Normalize crypto amounts to a sane precision.
+      finalAmount = Math.round(finalAmount * 100000000) / 100000000;
     }
 
     if (type === 'withdrawal') {

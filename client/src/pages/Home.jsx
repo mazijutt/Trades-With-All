@@ -218,22 +218,22 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-12">
           <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-gray-800 gap-6 lg:gap-0">
             <div className="text-center lg:text-left lg:pr-6">
-              <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">24h Volume</p>
-              <p className="font-heading text-2xl font-bold">
+              <p className="text-gray-300 text-xs uppercase tracking-wider mb-1">24h Volume</p>
+              <p className="font-heading text-2xl font-bold text-white">
                 {pricesOk ? `₹${formatNumber(usdToInr(totalVolume))}` : '₹1.2B+'}
               </p>
             </div>
             <div className="text-center lg:text-left lg:px-6">
-              <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">Supported Assets</p>
-              <p className="font-heading text-2xl font-bold">8</p>
+              <p className="text-gray-300 text-xs uppercase tracking-wider mb-1">Supported Assets</p>
+              <p className="font-heading text-2xl font-bold text-white">8</p>
             </div>
             <div className="text-center lg:text-left lg:px-6">
-              <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">Deposit Method</p>
-              <p className="font-heading text-2xl font-bold flex items-center justify-center lg:justify-start gap-2"><Landmark className="w-6 h-6 text-sky-400" /> NEFT / UPI</p>
+              <p className="text-gray-300 text-xs uppercase tracking-wider mb-1">Deposit Method</p>
+              <p className="font-heading text-2xl font-bold text-white flex items-center justify-center lg:justify-start gap-2"><Landmark className="w-6 h-6 text-sky-400" /> NEFT / UPI</p>
             </div>
             <div className="text-center lg:text-left lg:pl-6">
-              <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">Customer Support</p>
-              <p className="font-heading text-2xl font-bold flex items-center justify-center lg:justify-start gap-2"><Timer className="w-6 h-6 text-sky-400" /> 24/7</p>
+              <p className="text-gray-300 text-xs uppercase tracking-wider mb-1">Customer Support</p>
+              <p className="font-heading text-2xl font-bold text-white flex items-center justify-center lg:justify-start gap-2"><Timer className="w-6 h-6 text-sky-400" /> 24/7</p>
             </div>
           </div>
         </div>

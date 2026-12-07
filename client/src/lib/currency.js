@@ -28,14 +28,16 @@ export function inrToUsd(amount) {
   return (Number(amount) || 0) / inrRate;
 }
 
-/* `amount` is already an INR value. */
-export function formatInr(amount, decimals = 2) {
+/* `amount` is already an INR value. Whole rupees by default (no paise). */
+export function formatInr(amount, decimals = 0) {
+  const value = Math.round(Number(amount) || 0);
+
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
-  }).format(Number(amount) || 0);
+  }).format(value);
 }
 
 /* `amount` is a USD / USDT value coming from the backend. */
@@ -47,5 +49,5 @@ export function formatUsdAsInr(amount) {
 export function formatPriceInr(price) {
   const value = usdToInr(price);
 
-  return formatInr(value, value < 1 ? 4 : 2);
+  return formatInr(value, value < 1 ? 4 : 0);
 }

@@ -16,13 +16,13 @@ export async function getInrRate() {
   }
 }
 
-/* Amounts are stored in USD/USDT, but shown to users in INR. */
+/* Amounts are stored in USD/USDT, but shown to users in INR. Whole rupees. */
 export async function formatInrFromUsd(amount) {
   const rate = await getInrRate();
-  const value = (Number(amount) || 0) * rate;
+  const value = Math.round((Number(amount) || 0) * rate);
 
   return `₹${value.toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   })}`;
 }
