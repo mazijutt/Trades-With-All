@@ -28,7 +28,7 @@ export function inrToUsd(amount) {
   return (Number(amount) || 0) / inrRate;
 }
 
-/* `amount` is already an INR value. Whole rupees by default (no paise). */
+/* `amount` is already an INR value. Whole rupees by default (no decimals). */
 export function formatInr(amount, decimals = 0) {
   const value = Math.round(Number(amount) || 0);
 

@@ -4228,7 +4228,7 @@ function TasksTab() {
         Array.isArray(submissionsRes.data) ? submissionsRes.data : []
       );
     } catch (err) {
-      setError(getApiError(err, 'Tasks load nahi ho paye.'));
+      setError(getApiError(err, 'Could not load tasks.'));
     } finally {
       setLoading(false);
     }
@@ -4273,7 +4273,7 @@ function TasksTab() {
     setError('');
 
     if (file.size > 8 * 1024 * 1024) {
-      setError('Image 8MB se choti honi chahiye.');
+      setError('Image must be smaller than 8MB.');
       return;
     }
 
@@ -4281,7 +4281,7 @@ function TasksTab() {
       const image = await compressImage(file);
       setForm((prev) => ({ ...prev, image }));
     } catch (err) {
-      setError(err.message || 'Image upload nahi ho payi.');
+      setError(err.message || 'Could not upload the image.');
     }
   };
 
@@ -4308,16 +4308,16 @@ function TasksTab() {
 
       if (form.id) {
         await api.put(`/tasks/${form.id}`, payload);
-        setMsg('Task update ho gaya. Users ko naya task dikhega.');
+        setMsg('Task updated. Users will see the new task.');
       } else {
         await api.post('/tasks', payload);
-        setMsg('Naya task add ho gaya. Users ko show ho jayega.');
+        setMsg('New task added. It is now visible to users.');
       }
 
       resetForm();
       await fetchTasks();
     } catch (err) {
-      setError(getApiError(err, 'Task save nahi ho paya.'));
+      setError(getApiError(err, 'Could not save the task.'));
     } finally {
       setSaving(false);
     }
@@ -4336,11 +4336,11 @@ function TasksTab() {
 
     try {
       await api.delete(`/tasks/${id}`);
-      setMsg('Task delete ho gaya.');
+      setMsg('Task deleted.');
       if (form.id === id) resetForm();
       await fetchTasks();
     } catch (err) {
-      setError(getApiError(err, 'Task delete nahi ho paya.'));
+      setError(getApiError(err, 'Could not delete the task.'));
     } finally {
       setBusyId('');
     }
@@ -4356,7 +4356,7 @@ function TasksTab() {
       await api.put(`/tasks/${id}`, { is_active: task.is_active === false });
       await fetchTasks();
     } catch (err) {
-      setError(getApiError(err, 'Task update nahi ho paya.'));
+      setError(getApiError(err, 'Could not update the task.'));
     } finally {
       setBusyId('');
     }
@@ -4375,11 +4375,11 @@ function TasksTab() {
       );
       setMsg(
         status === 'approved'
-          ? 'Submission approve ho gayi.'
-          : 'Submission reject ho gayi.'
+          ? 'Submission approved.'
+          : 'Submission rejected.'
       );
     } catch (err) {
-      setError(getApiError(err, 'Submission update nahi ho payi.'));
+      setError(getApiError(err, 'Could not update the submission.'));
     } finally {
       setReviewingId('');
     }
@@ -4396,10 +4396,10 @@ function TasksTab() {
           <div>
             <h3 className="text-gray-900 font-semibold">Daily Tasks</h3>
             <p className="text-gray-400 text-xs mt-1">
-              Tasks yahan se add/update karein. Active tasks sab users ko app
-              aur website par dikhte hain, aur app open par popup me show hote
-              hain. Users screenshot ke saath task complete karke bhejte hain —
-              unki submissions neeche dekh sakte hain.
+              Add and update tasks here. Active tasks are shown to all users in
+              the app and on the website, and appear in a popup when the app
+              opens. Users complete tasks by submitting a screenshot — view
+              their submissions below.
             </p>
           </div>
         </div>
@@ -4466,7 +4466,7 @@ function TasksTab() {
                 type="text"
                 value={form.title}
                 onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-                placeholder="e.g. Daily login karein"
+                placeholder="e.g. Complete daily login"
                 className="w-full bg-white border border-sky-100 rounded-lg px-3 py-2.5 text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
@@ -4543,7 +4543,7 @@ function TasksTab() {
                   <ImageIcon className="w-6 h-6" />
                   <span className="text-xs font-semibold flex items-center gap-1.5">
                     <Upload className="w-3.5 h-3.5" />
-                    Image upload karein
+                    Upload image
                   </span>
                   <span className="text-[10px] text-gray-400">
                     JPG / PNG, max 8MB (auto compress)
@@ -4568,7 +4568,7 @@ function TasksTab() {
                 className="w-4 h-4 accent-sky-500"
               />
               <span className="text-sm text-gray-600">
-                Active (users ko dikhega)
+                Active (visible to users)
               </span>
             </label>
 
@@ -4606,9 +4606,9 @@ function TasksTab() {
           ) : tasks.length === 0 ? (
             <div className="text-center py-16 bg-white rounded-xl border border-sky-100">
               <ClipboardList className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <p className="text-gray-400 text-sm">Abhi koi task nahi hai</p>
+              <p className="text-gray-400 text-sm">No tasks yet</p>
               <p className="text-gray-300 text-xs mt-1">
-                "New Task" se pehla task add karein
+                Click "New Task" to add your first task
               </p>
             </div>
           ) : (
@@ -4751,7 +4751,7 @@ function TasksTab() {
                         <div className="text-center py-6">
                           <Users className="w-8 h-8 text-gray-300 mx-auto mb-2" />
                           <p className="text-xs text-gray-400">
-                            Abhi koi submission nahi aayi
+                            No submissions yet
                           </p>
                         </div>
                       ) : (

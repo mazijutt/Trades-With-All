@@ -8,19 +8,19 @@ export function compressImage(
 ) {
   return new Promise((resolve, reject) => {
     if (!file) {
-      reject(new Error('Koi image select nahi ki gayi.'));
+      reject(new Error('No image selected.'));
       return;
     }
 
     if (!file.type || !file.type.startsWith('image/')) {
-      reject(new Error('Sirf image file upload karein.'));
+      reject(new Error('Please upload an image file.'));
       return;
     }
 
     if (file.size > maxBytes) {
       reject(
         new Error(
-          `Image ${Math.round(maxBytes / (1024 * 1024))}MB se choti honi chahiye.`
+          `Image must be smaller than ${Math.round(maxBytes / (1024 * 1024))}MB.`
         )
       );
       return;
@@ -28,12 +28,12 @@ export function compressImage(
 
     const reader = new FileReader();
 
-    reader.onerror = () => reject(new Error('Image read nahi ho payi.'));
+    reader.onerror = () => reject(new Error('Could not read the image.'));
 
     reader.onload = () => {
       const img = new Image();
 
-      img.onerror = () => reject(new Error('Image load nahi ho payi.'));
+      img.onerror = () => reject(new Error('Could not load the image.'));
 
       img.onload = () => {
         let width = img.width;

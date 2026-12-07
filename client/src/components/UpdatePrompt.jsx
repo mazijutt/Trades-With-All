@@ -105,8 +105,8 @@ export default function UpdatePrompt() {
         </p>
 
         <p className="text-[11px] text-gray-400 mt-2 leading-relaxed">
-          APK download hone ke baad file ko open karke Install dabayein. Aapka
-          login aur data safe rahega.
+          After downloading the APK, open the file and tap Install. Your login
+          and data will stay safe.
         </p>
 
         <div className="flex gap-2 mt-4">

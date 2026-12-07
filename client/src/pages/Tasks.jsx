@@ -76,7 +76,7 @@ export default function Tasks() {
     } catch (err) {
       setError(
         err?.response?.data?.message ||
-          'Tasks load nahi ho paye. Dobara koshish karein.'
+          'Could not load tasks. Please try again.'
       );
     } finally {
       setLoading(false);
@@ -136,7 +136,7 @@ export default function Tasks() {
       const image = await compressImage(file, { maxSize: 1200, quality: 0.8 });
       setScreenshot(image);
     } catch (err) {
-      setSubmitError(err.message || 'Screenshot attach nahi ho paya.');
+      setSubmitError(err.message || 'Could not attach the screenshot.');
     }
   };
 
@@ -146,7 +146,7 @@ export default function Tasks() {
     setSubmitError('');
 
     if (!screenshot) {
-      setSubmitError('Task complete karne ke liye screenshot attach karein.');
+      setSubmitError('Please attach a screenshot to complete this task.');
       return;
     }
 
@@ -163,7 +163,7 @@ export default function Tasks() {
     } catch (err) {
       setSubmitError(
         err?.response?.data?.message ||
-          'Task submit nahi ho paya. Dobara koshish karein.'
+          'Could not submit the task. Please try again.'
       );
     } finally {
       setSubmitting(false);
@@ -222,9 +222,9 @@ export default function Tasks() {
           <div className="w-20 h-20 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center mb-4">
             <ClipboardList className="w-10 h-10 text-sky-300" />
           </div>
-          <p className="text-gray-500 font-medium">Abhi koi task nahi hai</p>
+          <p className="text-gray-500 font-medium">No tasks available yet</p>
           <p className="text-gray-400 text-sm mt-1">
-            Naye tasks yahan dikhenge. Thodi der baad check karein.
+            New tasks will appear here. Please check back later.
           </p>
         </div>
       ) : (
@@ -326,7 +326,7 @@ export default function Tasks() {
                   {activeTask.title}
                 </h2>
                 <p className="text-[11px] text-gray-400">
-                  Task complete karne ke liye screenshot bhejein
+                  Attach a screenshot to complete this task
                 </p>
               </div>
 
@@ -347,11 +347,11 @@ export default function Tasks() {
                     <CheckCircle className="w-8 h-8 text-emerald-500" />
                   </div>
                   <p className="text-gray-900 font-semibold">
-                    Task submit ho gaya!
+                    Task submitted!
                   </p>
                   <p className="text-xs text-gray-400 mt-1">
-                    Admin aapka screenshot review karega. Status yahan update
-                    hoga.
+                    Admin will review your screenshot. The status will update
+                    here.
                   </p>
                 </div>
               ) : (
@@ -387,7 +387,7 @@ export default function Tasks() {
                       <label className="flex flex-col items-center justify-center gap-2 w-full py-7 rounded-xl border-2 border-dashed border-sky-200 bg-sky-50/50 text-sky-500 cursor-pointer hover:bg-sky-50 transition-colors">
                         <Upload className="w-6 h-6" />
                         <span className="text-xs font-semibold">
-                          Screenshot attach karein
+                          Attach screenshot
                         </span>
                         <span className="text-[10px] text-gray-400">
                           JPG / PNG, max 8MB (auto compress)
@@ -410,7 +410,7 @@ export default function Tasks() {
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       rows={2}
-                      placeholder="Kuch likhna ho to likhein..."
+                      placeholder="Write something here..."
                       className="w-full border border-sky-100 rounded-lg px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-y"
                     />
                   </div>
@@ -422,9 +422,8 @@ export default function Tasks() {
                   )}
 
                   <p className="text-[10px] text-gray-400 leading-relaxed">
-                    Ek din me ek task ka proof submit hota hai. Dobara submit
-                    karne par aapka purana proof update ho jayega aur admin
-                    dobara review karega.
+                    One proof per task per day. Submitting again will replace
+                    your previous proof and admin will review it again.
                   </p>
                 </>
               )}

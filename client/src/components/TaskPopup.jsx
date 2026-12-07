@@ -57,10 +57,10 @@ export default function TaskPopup() {
 
           <div className="flex-1 min-w-0">
             <h2 className="text-base font-heading font-bold text-gray-900">
-              Aaj ke Daily Tasks
+              Today's Daily Tasks
             </h2>
             <p className="text-[11px] text-gray-400">
-              Admin ki taraf se naye tasks
+              New tasks from admin
             </p>
           </div>
 
@@ -119,7 +119,7 @@ export default function TaskPopup() {
             onClick={() => setOpen(false)}
             className="flex-1 py-2.5 rounded-xl border border-sky-100 bg-white text-gray-500 text-sm font-semibold hover:bg-gray-50 transition-colors"
           >
-            Band Karein
+            Close
           </button>
 
           <button
@@ -127,7 +127,7 @@ export default function TaskPopup() {
             onClick={goToTasks}
             className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-semibold transition-colors"
           >
-            Saare Tasks
+            View All Tasks
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

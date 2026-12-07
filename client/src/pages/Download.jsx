@@ -81,7 +81,7 @@ export default function Download() {
               <Smartphone className="w-5 h-5 text-sky-500" />
               <p className="text-sm font-semibold text-gray-800 mt-2">1. Download</p>
               <p className="text-xs text-gray-500 mt-1">
-                APK download karein (Chrome ya kisi bhi browser se).
+                Download the APK using Chrome or any browser.
               </p>
             </div>
 
@@ -90,7 +90,7 @@ export default function Download() {
               <p className="text-sm font-semibold text-gray-800 mt-2">2. Allow install</p>
               <p className="text-xs text-gray-500 mt-1">
                 Settings → Apps → Special access → Install unknown apps →
-                browser ko allow karein.
+                allow your browser.
               </p>
             </div>
 
@@ -98,19 +98,19 @@ export default function Download() {
               <CheckCircle2 className="w-5 h-5 text-sky-500" />
               <p className="text-sm font-semibold text-gray-800 mt-2">3. Install</p>
               <p className="text-xs text-gray-500 mt-1">
-                Downloaded file open karein aur Install dabayein.
+                Open the downloaded file and tap Install.
               </p>
             </div>
           </div>
 
           <div className="mt-6 p-4 rounded-xl bg-sky-50 border border-sky-100 text-left">
-            <p className="text-sm font-semibold text-sky-700">Update kar rahe hain?</p>
+            <p className="text-sm font-semibold text-sky-700">Updating the app?</p>
             <p className="text-xs text-sky-700/80 mt-1 leading-relaxed">
-              Purana app uninstall karne ki zaroorat nahi — bas naya APK
-              install karein, wo purane app ke upar update ho jayega. Aapka
-              login aur data safe rahega. Agar phone “App not installed”
-              error de, to pehle purana app uninstall karein (aapka account
-              data server par safe hota hai).
+              You do not need to uninstall the old app. Just install the new
+              APK over it and it will update in place. Your login and data will
+              stay safe. If your phone shows an “App not installed” error,
+              uninstall the old app first (your account data is safe on the
+              server).
             </p>
           </div>
         </div>

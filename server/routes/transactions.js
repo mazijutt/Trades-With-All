@@ -30,7 +30,7 @@ router.post('/', protect, async (req, res) => {
     const user = await User.findById(req.user._id);
 
     if (amount_inr && finalInr > 0) {
-      // Whole rupees only (no paise) to avoid .99/.06 mismatches.
+      // Whole rupees only (no decimals) to avoid .99/.06 mismatches.
       finalInr = Math.round(finalInr);
       const setting = await Setting.findOne({ key: 'inr_rate' });
       const rate = setting && setting.value ? Number(setting.value) : 85;

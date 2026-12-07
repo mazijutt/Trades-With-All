@@ -137,7 +137,7 @@ router.post('/:id/submit', protect, async (req, res) => {
     if (!image) {
       return res
         .status(400)
-        .json({ message: 'Screenshot attach karna zaroori hai' });
+        .json({ message: 'Screenshot is required' });
     }
 
     const day = new Date().toLocaleDateString('en-CA', {
@@ -168,7 +168,7 @@ router.post('/:id/submit', protect, async (req, res) => {
     );
 
     res.status(201).json({
-      message: 'Task submitted. Admin review karega.',
+      message: 'Task submitted. Admin will review it.',
       submission,
     });
   } catch (error) {
